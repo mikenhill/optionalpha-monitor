@@ -562,6 +562,24 @@ CREATE TABLE wall_performance_history (
 
 ---
 
+### Analysis APIs
+
+#### `GET /analysis`
+**Purpose:** EOD analysis page  
+**Returns:** HTML page
+
+#### `GET /api/analysis?date=YYYY-MM-DD`
+**Purpose:** Generate historical EOD analysis for a given date  
+**Returns:** Date, morning thesis, actual SPX OHLC, and verdict based on thesis-vs-actual comparison
+
+#### `GET /api/narrative?date=YYYY-MM-DD`
+**Purpose:** Get the cached trading narrative for a date (generates and caches if missing)  
+**Returns:** Daily narrative text
+
+#### `POST /api/narrative/regenerate?date=YYYY-MM-DD`
+**Purpose:** Delete and regenerate the trading narrative for a date  
+**Returns:** Daily narrative text
+
 ### ML APIs
 
 #### `GET /ml`
@@ -640,8 +658,8 @@ CREATE TABLE wall_performance_history (
 ### PCA API
 
 #### `GET /api/pca`
-**Purpose:** Run PCA analysis on GEX features  
-**Returns:** Variance explained, feature importance, correlation heatmap
+**Purpose:** Run PCA analysis on the full GEX/feedback feature set (47 features as of this revision)  
+**Returns:** Variance explained, feature importance, correlation heatmap, per-component top loadings, and `n90` (number of PCs capturing 90% variance)
 
 ---
 
@@ -695,7 +713,12 @@ CREATE TABLE wall_performance_history (
 
 ### `/gex-admin` - GEX Admin Page
 **Purpose:** Administrative functions  
-**Features:** Various admin tools (legacy)
+**Features:**
+- Data verification for mandatory RTH time slots
+- **Load Missing Historical** — sync missing snapshots from OptionAlpha; after the run the page shows the count added/skipped/failed and a per-snapshot table of failures (`date`, `error`)
+- HMM training
+- Percentile verification/debug
+- Data quality checks and corrupt-record deletion
 
 ### `/gex-distribution` - GEX Distribution Page
 **Purpose:** GEX distribution analysis  
@@ -716,7 +739,14 @@ CREATE TABLE wall_performance_history (
 - "Force ML Retrain" checkbox
 
 ### `/analysis` - Analysis Page
-**Purpose:** Analysis tools
+**Purpose:** Analysis tools  
+**Features:**
+- Date picker for historical EOD analysis
+- Morning setup summary (SPX open, Net GEX, wall, flip, regime)
+- Thesis and verdict boxes
+- Actual SPX price action (OHLC)
+- Trading narrative (regeneratable)
+- **ML signal card** — fetches `/api/ml/latest-signal` for the selected date and displays the current `vol_regime`, `direction`, `trade`, `confidence`, and historical viability rate
 
 ### `/bots` - Bots Page
 **Purpose:** Inspect active OptionAlpha bots, their scanners, and individual routine configurations.

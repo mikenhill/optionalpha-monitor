@@ -75,6 +75,11 @@
     </div>
   </div>
 
+  <div id="ml-card" class="card" style="display:none">
+    <h2>ML Signal <span id="ml-time" style="font-size:11px;color:#6c757d;font-weight:normal"></span></h2>
+    <div id="ml-body">Loading...</div>
+  </div>
+
   <div id="analysis-body" class="loading">Select a date...</div>
   <div id="pca-card" class="card" style="display:none">
     <h2>PCA / HMM Feature Dimensions</h2>
@@ -241,9 +246,44 @@
             </div>
           </div>`;
         loadNarrative(date);
+        loadMlSignal(date);
       } catch (e) {
         body.innerHTML = '<p class="error">Error: ' + e.message + '</p>';
         console.error(e);
+      }
+    }
+
+    async function loadMlSignal(date) {
+      const card = document.getElementById('ml-card');
+      const body = document.getElementById('ml-body');
+      const timeEl = document.getElementById('ml-time');
+      card.style.display = 'block';
+      body.innerHTML = '<span class="loading">Loading ML signal...</span>';
+      timeEl.textContent = '';
+      try {
+        const r = await fetch('/api/ml/latest-signal?date=' + date);
+        const d = await r.json();
+        if (!d.signal) {
+          card.style.display = 'none';
+          return;
+        }
+        const sig = d.signal;
+        const confColour = sig.confidence === 'HIGH' ? '#198754' : (sig.confidence === 'MEDIUM' ? '#fd7e14' : '#adb5bd');
+        const ntimeStr = sig.ntime != null ? `(@ ${String(sig.ntime).padStart(4, '0').replace(/(\d{2})(\d{2})/, '$1:$2')} ET)` : '';
+        const viableStr = sig.viable_rate != null ? `<span title="Historical trade viability rate" style="font-size:11px;background:#e9ecef;padding:1px 5px;border-radius:3px;margin-left:6px">${sig.viable_rate}% viable</span>` : '';
+        body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="color:${confColour};font-weight:bold;font-size:14px">${sig.signal_text}</span>
+          ${viableStr}
+        </div>
+        <div style="font-size:12px;color:#6c757d;margin-top:6px">
+          Vol regime: <strong>${sig.vol_regime}</strong> (${(sig.vol_regime_proba * 100).toFixed(0)}%)
+          &nbsp;|&nbsp; Direction: <strong>${sig.direction}</strong> (${(sig.direction_proba * 100).toFixed(0)}%)
+          &nbsp;|&nbsp; Trade: <strong>${sig.trade}</strong>
+          &nbsp;|&nbsp; Confidence: <strong>${sig.confidence}</strong>
+        </div>`;
+        timeEl.textContent = ntimeStr;
+      } catch (e) {
+        body.innerHTML = '<span class="error">ML signal unavailable: ' + e.message + '</span>';
       }
     }
 

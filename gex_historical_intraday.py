@@ -104,10 +104,13 @@ def fetch_histgex(symbol: str, ndate: int, ntime: int) -> dict | None:
     # Check for CAPTCHA error
     if isinstance(raw, dict) and raw.get("error") == "CAPTCHA challenge":
         return None
+    if not isinstance(raw, list):
+        return None
     
     for item in raw:
-        if item.get("api") == "market.histgex":
-            return item.get("data")
+        if isinstance(item, dict) and item.get("api") == "market.histgex":
+            data = item.get("data")
+            return data if isinstance(data, dict) else None
     return None
 
 

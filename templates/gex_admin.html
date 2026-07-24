@@ -138,6 +138,7 @@
       <p>Sync missing historical GEX snapshots from OptionAlpha for selected dates or time slots. Check the browser console for progress.</p>
       <button id="sync-btn" onclick="syncHistorical()">&#8635; Load Missing Historical</button>
       <span id="sync-status" style="font-size:12px;margin-left:10px;"></span>
+      <div id="sync-results" class="results"></div>
     </div>
     
     <div class="section">
@@ -488,6 +489,8 @@
 
       const btn = document.getElementById('sync-btn');
       const status = document.getElementById('sync-status');
+      const results = document.getElementById('sync-results');
+      results.innerHTML = '';
       btn.disabled = true;
       status.textContent = 'Syncing... (may take a minute)';
       status.style.color = '#6c757d';
@@ -520,7 +523,12 @@
         const skipped = Array.isArray(d.skipped) ? d.skipped.length : '';
         const failed = Array.isArray(d.failed) ? d.failed.length : '';
         status.textContent = '\u2713 Done — ' + added + ' added' + (skipped !== '' ? ', ' + skipped + ' skipped' : '') + (failed !== '' ? ', ' + failed + ' failed' : '') + ' (' + (performance.now() - startTs).toFixed(0) + 'ms)';
-        status.style.color = '#198754';
+        status.style.color = failed ? '#dc3545' : '#198754';
+        if (Array.isArray(d.failed) && d.failed.length) {
+          results.innerHTML = '<h3 class="missing">Failed snapshots</h3><table><thead><tr><th>Date / Time</th><th>Error</th></tr></thead><tbody>' +
+            d.failed.map(item => '<tr><td>' + item.date + '</td><td>' + item.error + '</td></tr>').join('') +
+            '</tbody></table>';
+        }
       } catch (e) {
         console.error('[sync-admin] Sync failed:', e);
         status.textContent = '\u2717 ' + e.message + ' (' + (performance.now() - startTs).toFixed(0) + 'ms)';

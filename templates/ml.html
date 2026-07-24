@@ -1389,7 +1389,7 @@
         <h3>Variance Explained by Principal Component</h3>
         <button class="modal-close" onclick="closeHelp()">Close</button>
         <p><strong>What is PCA?</strong><br>
-        PCA (Principal Component Analysis) transforms 27 GEX features into uncorrelated "principal components" (PC1, PC2, etc.). Each PC is a weighted combination of original features that move together.</p>
+        PCA (Principal Component Analysis) transforms 47 GEX/feedback features into uncorrelated "principal components" (PC1, PC2, etc.). Each PC is a weighted combination of original features that move together.</p>
 
         <p><strong>What the chart shows:</strong></p>
         <ul>
@@ -1399,15 +1399,15 @@
 
         <p><strong>What each PC represents (concrete GEX interpretation):</strong></p>
         <ul>
-          <li><strong>PC1 (34% variance)</strong>: <em>Overall Call Dominance</em> - When PC1 is high, call-side features move together: net_gex, total_call_gex, key_call_gex, total_call_oi, sentiment all increase. This represents bullish gamma exposure.</li>
-          <li><strong>PC2 (21% variance)</strong>: <em>Volume vs GEX Separation</em> - High put_volume but low put_gex. Captures when trading volume is high on puts but gamma exposure isn't reflecting it yet.</li>
-          <li><strong>PC3 (10% variance)</strong>: <em>Open Interest vs GEX Separation</em> - High put_oi but low put_gex. Captures when open interest builds on puts before gamma exposure reflects the positioning.</li>
-          <li><strong>PC4-PC27</strong>: Capture smaller, more specific patterns in the remaining variance</li>
+          <li><strong>PC1 (example)</strong>: <em>Overall Call Dominance</em> - When PC1 is high, call-side features move together: net_gex, total_call_gex, key_call_gex, total_call_oi, sentiment all increase. This represents bullish gamma exposure.</li>
+          <li><strong>PC2 (example)</strong>: <em>Volume vs GEX Separation</em> - High put_volume but low put_gex. Captures when trading volume is high on puts but gamma exposure isn't reflecting it yet.</li>
+          <li><strong>PC3 (example)</strong>: <em>Open Interest vs GEX Separation</em> - High put_oi but low put_gex. Captures when open interest builds on puts before gamma exposure reflects the positioning.</li>
+          <li><strong>PC4-PC47</strong>: Capture smaller, more specific patterns in the remaining variance</li>
         </ul>
 
         <p><strong>Why this matters:</strong></p>
         <ul>
-          <li>PC1+PC2+PC3 capture 64% of all information in 27 features</li>
+          <li>The first few PCs usually capture most information in the 47 features</li>
           <li>Used for HMM feature selection (picks independent dimensions)</li>
           <li>Helps identify dominant market regimes (call-dominant vs put-dominant)</li>
         </ul>

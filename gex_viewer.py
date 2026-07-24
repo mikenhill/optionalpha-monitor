@@ -568,7 +568,8 @@ def _generate_daily_narrative(date_iso: str) -> str:
     # Get all snapshots for this day in chronological order
     with _db() as con:
         rows = con.execute(
-            "SELECT ntime FROM snapshot WHERE ndate=? AND symbol='SPX' ORDER BY ntime",
+            "SELECT ntime FROM gex_strike_window "
+            "WHERE ndate=? AND symbol='SPX' AND source='gex' ORDER BY ntime",
             (ndate,)
         ).fetchall()
 
@@ -611,16 +612,23 @@ def _generate_daily_narrative(date_iso: str) -> str:
         narrative_lines.append(f"**Net GEX:** {fmtBig(s.get('net_gex', 0))}\n")
         narrative_lines.append(f"**Regime:** {s.get('hmm_label', 'N/A')}\n")
         narrative_lines.append(f"**Key Strike:** {s.get('key_strike', 'N/A')}\n")
-        narrative_lines.append(f"**Flip:** {s.get('flip', 'N/A')}\n")
+        flip = s.get('flip')
+        narrative_lines.append(f"**Flip:** {flip:.2f}\n" if flip is not None else "**Flip:** N/A (no sign change in window)\n")
         narrative_lines.append(f"**KCS:** {s.get('kcs', 0):.1f}\n")
         narrative_lines.append(f"**Sentiment:** {s.get('sentiment_pct', 0):.0f}%\n")
 
         # Morning thesis
         narrative_lines.append("\n**Thesis:**\n")
         if s.get('net_gex', 0) < 0:
-            narrative_lines.append("Negative GEX environment. Looking for short opportunities below the flip point with put wall support.\n")
+            if flip is not None:
+                narrative_lines.append("Negative GEX environment. Looking for short opportunities below the flip point with put wall support.\n")
+            else:
+                narrative_lines.append("Negative GEX environment. No clear gamma flip — fading strong directional moves until a flip develops.\n")
         else:
-            narrative_lines.append("Positive GEX environment. Looking for long opportunities above the flip point with call wall support.\n")
+            if flip is not None:
+                narrative_lines.append("Positive GEX environment. Looking for long opportunities above the flip point with call wall support.\n")
+            else:
+                narrative_lines.append("Positive GEX environment. No clear gamma flip — fading strong directional moves until a flip develops.\n")
 
         # Regime context
         regime = s.get('hmm_label', '')
@@ -5916,48 +5924,35 @@ RTH_CLOSE = 1600  # Regular Trading Hours end (ET)
 
 
 def get_spx_ohlc_from_db(date_iso: str) -> dict | None:
-    """Derive SPX OHLC for a date from the uprice values stored in snapshot.
+    """Return SPX OHLC for a date from spx_ohlc_5min.
 
-    Only uses RTH prices (ntime >= 935) so pre-market captures don't corrupt
-    the Open value. Also checks snapshot for today.
-    Returns None if no RTH data found.
+    Only uses RTH bars (ntime >= 935) so pre-market captures don't corrupt
+    the Open value. Returns None if no RTH data found.
     """
     ndate = int(date_iso.replace("-", ""))
     with _db() as con:
         rows = con.execute(
-            "SELECT ntime, uprice FROM snapshot "
-            "WHERE ndate=? AND uprice IS NOT NULL AND ntime>=? ORDER BY ntime",
+            "SELECT ntime, open, high, low, close FROM spx_ohlc_5min "
+            "WHERE ndate=? AND ntime>=? ORDER BY ntime",
             (ndate, RTH_OPEN),
         ).fetchall()
-        live_rows = con.execute(
-            "SELECT ntime, uprice FROM snapshot "
-            "WHERE ndate=? AND uprice IS NOT NULL AND ntime>=? ORDER BY ntime",
-            (ndate, RTH_OPEN),
-        ).fetchall()
-
-    # Merge and sort by ntime so open/close are chronologically correct
-    combined = sorted(
-        [(r[0], r[1]) for r in rows if r[1]] +
-        [(r[0], r[1]) for r in live_rows if r[1]],
-        key=lambda x: x[0],
-    )
-    if not combined:
+    if not rows:
         return None
 
-    prices = [p for _, p in combined]
-
-    # Use manually entered open price if available — overrides first snapshot price
+    open_price = rows[0][1]
+    # Use manually entered open price if available — overrides first bar's open
     with _db() as con:
         op_row = con.execute(
             "SELECT open_price FROM spx_open_prices WHERE ndate=?", (ndate,)
         ).fetchone()
-    open_price = op_row[0] if op_row else prices[0]
+    if op_row and op_row[0]:
+        open_price = op_row[0]
 
     return {
         "open":  open_price,
-        "high":  max(prices + [open_price]),
-        "low":   min(prices + [open_price]),
-        "close": prices[-1],
+        "high":  max(r[2] for r in rows),
+        "low":   min(r[3] for r in rows),
+        "close": rows[-1][4],
     }
 
 
@@ -6044,103 +6039,120 @@ def load_snapshot(date_iso: str, ntime: int, symbol: str = "SPX") -> dict | None
 
 
 def load_gex_snapshot(date_iso: str, ntime: int, symbol: str = "SPX") -> dict | None:
-    """Load a single GEX snapshot from SQLite (historical only)."""
+    """Load a single GEX snapshot from gex_strike_window (historical only)."""
     ndate = int(date_iso.replace("-", ""))
     with _db() as con:
         row = con.execute(
-            "SELECT uprice, raw_json, sentiment, gex_ratio, net_gex, kcs, dominance, "
-            "total_call_gex, total_put_gex, key_strike, key_call_gex, key_put_gex, "
-            "total_call_oi, total_put_oi, key_call_oi, key_put_oi, "
-            "total_call_vol, total_put_vol, key_call_vol, key_put_vol, "
-            "key2_strike, key2_abs, key2_call_vol, key2_put_vol, flip, hmm_state, hmm_label "
-            "FROM snapshot "
-            "WHERE ndate=? AND ntime=? AND symbol=?",
+            "SELECT price, data, hmm_state, hmm_label, flip FROM gex_strike_window "
+            "WHERE ndate=? AND ntime=? AND symbol=? AND source='gex'",
             (ndate, ntime, symbol),
         ).fetchone()
-    if row:
-        parsed = json.loads(row[1])
-        # The DB stores the full JSON dict with 'data' key; extract the inner data list
-        data_list = parsed.get("data") if isinstance(parsed, dict) else parsed
-        return {
-            "uprice": row[0],
-            "data": data_list,
-            "sentiment": row[2],
-            "gex_ratio": row[3],
-            "net_gex": row[4],
-            "kcs": row[5],
-            "dominance": row[6],
-            "total_call_gex": row[7],
-            "total_put_gex": row[8],
-            "key_strike": row[9],
-            "key_call_gex": row[10],
-            "key_put_gex": row[11],
-            "total_call_oi": row[12],
-            "total_put_oi": row[13],
-            "key_call_oi": row[14],
-            "key_put_oi": row[15],
-            "total_call_vol": row[16],
-            "total_put_vol": row[17],
-            "key_call_vol": row[18],
-            "key_put_vol": row[19],
-            "key2_strike": row[20],
-            "key2_abs": row[21],
-            "key2_call_vol": row[22],
-            "key2_put_vol": row[23],
-            "flip": row[24],
-            "hmm_state": row[25],
-            "hmm_label": row[26],
-        }
-    return None
+    if not row:
+        return None
+    price, data_json, hmm_state, hmm_label, flip = row
+    strikes = json.loads(data_json) if data_json else []
+    if not strikes:
+        return None
+
+    from controllers.gex_calculations import (
+        calculate_sentiment, calculate_gex_ratio, calculate_net_gex,
+        calculate_kcs, calculate_dominance, calculate_key_strike_stats,
+        calculate_total_oi_and_vol, calculate_total_gex, calculate_flip_level,
+    )
+    key_stats = calculate_key_strike_stats(strikes, price)
+    oi_vol = calculate_total_oi_and_vol(strikes)
+    gex_totals = calculate_total_gex(strikes)
+    if flip is None:
+        flip = calculate_flip_level(strikes)
+    return {
+        "uprice": price,
+        "data": strikes,
+        "sentiment": calculate_sentiment(strikes),
+        "gex_ratio": calculate_gex_ratio(strikes),
+        "net_gex": calculate_net_gex(strikes),
+        "kcs": calculate_kcs(strikes, price),
+        "dominance": calculate_dominance(strikes, price),
+        "total_call_gex": gex_totals["total_call_gex"],
+        "total_put_gex": gex_totals["total_put_gex"],
+        "key_strike": key_stats["key_strike"],
+        "key_call_gex": key_stats["key_call_gex"],
+        "key_put_gex": key_stats["key_put_gex"],
+        "total_call_oi": oi_vol["total_call_oi"],
+        "total_put_oi": oi_vol["total_put_oi"],
+        "key_call_oi": key_stats["key_call_oi"],
+        "key_put_oi": key_stats["key_put_oi"],
+        "total_call_vol": oi_vol["total_call_vol"],
+        "total_put_vol": oi_vol["total_put_vol"],
+        "key_call_vol": key_stats["key_call_vol"],
+        "key_put_vol": key_stats["key_put_vol"],
+        "key2_strike": key_stats["key2_strike"],
+        "key2_abs": key_stats["key2_abs"],
+        "key2_call_vol": key_stats["key2_call_vol"],
+        "key2_put_vol": key_stats["key2_put_vol"],
+        "flip": flip,
+        "hmm_state": hmm_state,
+        "hmm_label": hmm_label,
+    }
 
 
 def load_live_snapshot(date_iso: str, ntime: int) -> dict | None:
-    """Load a single live snapshot from snapshot table."""
+    """Load a single live snapshot from gex_strike_window.
+
+    Source is not restricted to 'gex' so it can also load promoted live snapshots.
+    """
     ndate = int(date_iso.replace("-", ""))
     with _db() as con:
         row = con.execute(
-            "SELECT uprice, raw_json, sentiment, gex_ratio, net_gex, kcs, dominance, "
-            "total_call_gex, total_put_gex, key_strike, key_call_gex, key_put_gex, "
-            "total_call_oi, total_put_oi, key_call_oi, key_put_oi, "
-            "total_call_vol, total_put_vol, key_call_vol, key_put_vol, "
-            "key2_strike, key2_abs, key2_call_vol, key2_put_vol, flip, hmm_state, hmm_label "
-            "FROM snapshot "
-            "WHERE ndate=? AND ntime=?",
+            "SELECT price, data, hmm_state, hmm_label, flip FROM gex_strike_window "
+            "WHERE ndate=? AND ntime=? AND symbol='SPX'",
             (ndate, ntime),
         ).fetchone()
-    if row:
-        parsed = json.loads(row[1]) if row[1] else {"data": []}
-        # The DB stores the full JSON dict with 'data' key; extract the inner data list
-        data_list = parsed.get("data") if isinstance(parsed, dict) else parsed
-        return {
-            "uprice": row[0],
-            "data": data_list,
-            "sentiment": row[2],
-            "gex_ratio": row[3],
-            "net_gex": row[4],
-            "kcs": row[5],
-            "dominance": row[6],
-            "total_call_gex": row[7],
-            "total_put_gex": row[8],
-            "key_strike": row[9],
-            "key_call_gex": row[10],
-            "key_put_gex": row[11],
-            "total_call_oi": row[12],
-            "total_put_oi": row[13],
-            "key_call_oi": row[14],
-            "key_put_oi": row[15],
-            "total_call_vol": row[16],
-            "total_put_vol": row[17],
-            "key_call_vol": row[18],
-            "key_put_vol": row[19],
-            "key2_strike": row[20],
-            "key2_abs": row[21],
-            "key2_call_vol": row[22],
-            "key2_put_vol": row[23],
-            "flip": row[24],
-            "hmm_state": row[25],
-            "hmm_label": row[26],
-        }
-    return None
+    if not row:
+        return None
+    price, data_json, hmm_state, hmm_label, flip = row
+    strikes = json.loads(data_json) if data_json else []
+    if not strikes:
+        return None
+
+    from controllers.gex_calculations import (
+        calculate_sentiment, calculate_gex_ratio, calculate_net_gex,
+        calculate_kcs, calculate_dominance, calculate_key_strike_stats,
+        calculate_total_oi_and_vol, calculate_total_gex, calculate_flip_level,
+    )
+    key_stats = calculate_key_strike_stats(strikes, price)
+    oi_vol = calculate_total_oi_and_vol(strikes)
+    gex_totals = calculate_total_gex(strikes)
+    if flip is None:
+        flip = calculate_flip_level(strikes)
+    return {
+        "uprice": price,
+        "data": strikes,
+        "sentiment": calculate_sentiment(strikes),
+        "gex_ratio": calculate_gex_ratio(strikes),
+        "net_gex": calculate_net_gex(strikes),
+        "kcs": calculate_kcs(strikes, price),
+        "dominance": calculate_dominance(strikes, price),
+        "total_call_gex": gex_totals["total_call_gex"],
+        "total_put_gex": gex_totals["total_put_gex"],
+        "key_strike": key_stats["key_strike"],
+        "key_call_gex": key_stats["key_call_gex"],
+        "key_put_gex": key_stats["key_put_gex"],
+        "total_call_oi": oi_vol["total_call_oi"],
+        "total_put_oi": oi_vol["total_put_oi"],
+        "key_call_oi": key_stats["key_call_oi"],
+        "key_put_oi": key_stats["key_put_oi"],
+        "total_call_vol": oi_vol["total_call_vol"],
+        "total_put_vol": oi_vol["total_put_vol"],
+        "key_call_vol": key_stats["key_call_vol"],
+        "key_put_vol": key_stats["key_put_vol"],
+        "key2_strike": key_stats["key2_strike"],
+        "key2_abs": key_stats["key2_abs"],
+        "key2_call_vol": key_stats["key2_call_vol"],
+        "key2_put_vol": key_stats["key2_put_vol"],
+        "flip": flip,
+        "hmm_state": hmm_state,
+        "hmm_label": hmm_label,
+    }
 
 
 def summarise_snapshot(data: dict) -> dict:
@@ -6568,20 +6580,36 @@ def get_daily_summary() -> pd.DataFrame:
 
 
 def generate_thesis(date_iso: str) -> dict:
-    """Generate a thesis from the 10:00 GEX snapshot (or 9:30 if 10:00 unavailable).
+    """Generate a thesis from an early RTH GEX snapshot (10:00 ET preferred).
     
-    Historical analysis intentionally uses only histgex snapshots and SPX data —
+    Historical analysis intentionally uses only gex_strike_window snapshots and SPX data —
     it does NOT rely on daily summary CSV or analysis-concise files, which may be
     missing or only partially generated for older dates.
     """
-    # Try 10:00 first, fall back to 9:30
-    for t in [1000, 930]:
-        raw = load_gex_snapshot(date_iso, t)
-        if raw:
-            snap = summarise_snapshot(raw)
-            break
-    else:
+    ndate = int(date_iso.replace("-", ""))
+    with _db() as con:
+        ntimes = [r[0] for r in con.execute(
+            "SELECT DISTINCT ntime FROM gex_strike_window "
+            "WHERE ndate=? AND symbol='SPX' AND source='gex' AND ntime>=935 "
+            "ORDER BY ntime",
+            (ndate,),
+        ).fetchall()]
+    if not ntimes:
         return {"error": "No GEX data available for thesis generation"}
+
+    # Try 10:00 first, then 9:30, then the earliest available RTH snapshot
+    chosen_ntime = None
+    for t in [1000, 930]:
+        if t in ntimes:
+            chosen_ntime = t
+            break
+    if chosen_ntime is None:
+        chosen_ntime = ntimes[0]
+
+    raw = load_gex_snapshot(date_iso, chosen_ntime)
+    if not raw:
+        return {"error": "No GEX data available for thesis generation"}
+    snap = summarise_snapshot(raw)
 
     # Extract wall OI and GEX from the snapshot rows for consistent setup classification
     wall = snap.get("wall")
@@ -8725,15 +8753,25 @@ def csv_page():
 
 @app.route("/api/dates")
 def api_dates():
-    """Route now delegates to DatesController (Phase 5 migration)."""
-    return DatesController.get_dates()
+    """Return sorted list of ISO date strings that have GEX data in the DB."""
+    with _db() as con:
+        rows = con.execute(
+            "SELECT DISTINCT ndate FROM gex_strike_window "
+            "WHERE symbol='SPX' AND source='gex' AND ntime>=935 "
+            "ORDER BY ndate"
+        ).fetchall()
+    dates = []
+    for r in rows:
+        s = str(r[0])  # YYYYMMDD int -> string
+        dates.append(f"{s[:4]}-{s[4:6]}-{s[6:8]}")
+    return jsonify(dates)
 
 
 # MVC refactoring routes (Phase 2) - new controller-based implementations
 @app.route("/mvc/api/dates")
 def mvc_api_dates():
-    """MVC version of /api/dates using DatesController."""
-    return DatesController.get_dates()
+    """MVC version of /api/dates."""
+    return api_dates()
 
 
 @app.route("/mvc/api/snapshots")
@@ -10970,6 +11008,63 @@ def _recalc_gex_percentiles(ntime: int) -> None:
                 )
 
 
+def _nth_weekday_of_month(year: int, month: int, weekday: int, occurrence: int) -> date:
+    first = date(year, month, 1)
+    offset = (weekday - first.weekday()) % 7
+    return first + timedelta(days=offset + 7 * (occurrence - 1))
+
+
+def _last_weekday_of_month(year: int, month: int, weekday: int) -> date:
+    if month == 12:
+        last = date(year + 1, 1, 1) - timedelta(days=1)
+    else:
+        last = date(year, month + 1, 1) - timedelta(days=1)
+    return last - timedelta(days=(last.weekday() - weekday) % 7)
+
+
+def _observed_market_holiday(year: int, month: int, day: int) -> date:
+    holiday = date(year, month, day)
+    if holiday.weekday() == 5:
+        return holiday - timedelta(days=1)
+    if holiday.weekday() == 6:
+        return holiday + timedelta(days=1)
+    return holiday
+
+
+def _easter_sunday(year: int) -> date:
+    a = year % 19
+    b, c = divmod(year, 100)
+    d, e = divmod(b, 4)
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month, day = divmod(h + l - 7 * m + 114, 31)
+    return date(year, month, day)
+
+
+def _is_us_equity_market_day(value: date) -> bool:
+    if value.weekday() >= 5:
+        return False
+    holidays = set()
+    for year in (value.year - 1, value.year, value.year + 1):
+        holidays.update({
+            _observed_market_holiday(year, 1, 1),
+            _nth_weekday_of_month(year, 1, 0, 3),
+            _nth_weekday_of_month(year, 2, 0, 3),
+            _easter_sunday(year) - timedelta(days=2),
+            _last_weekday_of_month(year, 5, 0),
+            _observed_market_holiday(year, 6, 19),
+            _observed_market_holiday(year, 7, 4),
+            _nth_weekday_of_month(year, 9, 0, 1),
+            _nth_weekday_of_month(year, 11, 3, 4),
+            _observed_market_holiday(year, 12, 25),
+        })
+    return value not in holidays
+
+
 def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str = None, target_time: str = None, max_days: int = 30, year: int = None, month: int = None) -> dict:
     """Fetch GEX data from OptionAlpha and store only in gex_strike_window table.
 
@@ -11037,9 +11132,14 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
         if not data:
             raise ValueError(f"market.histgex returned no data for {ntime}")
         rows = data.get("data") or []
-        if not rows:
+        if not isinstance(rows, list) or not rows:
             raise ValueError(f"no strike rows for {ntime}")
+        invalid_rows = [row for row in rows if not isinstance(row, dict) or not isinstance(row.get("strike"), (int, float))]
+        if invalid_rows:
+            raise ValueError(f"invalid strike payload: {len(invalid_rows)} malformed rows for {ntime}")
         uprice = data.get("uprice", 0)
+        if not isinstance(uprice, (int, float)):
+            raise ValueError(f"invalid underlying price for {ntime}")
         window_strikes = extract_strike_window(rows, uprice)
         if not window_strikes:
             raise ValueError(f"could not extract 40-strike window for {ntime}")
@@ -11121,6 +11221,9 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
         iso = target_date
         ndate = target_ndate
         ntime = target_ntime
+        if not _is_us_equity_market_day(date.fromisoformat(iso)):
+            skipped.append(f"{iso}@{ntime} (market closed)")
+            return {"fetched": fetched, "skipped": skipped, "failed": failed}
         existing = _existing_gex_times(ndate, symbol)
         print(f"[SYNC] datetime mode: {iso}@{ntime:04d}, exists={ntime in existing}")
         if ntime in existing:
@@ -11138,6 +11241,9 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
     elif mode == "date" and target_ndate:
         iso = target_date
         ndate = target_ndate
+        if not _is_us_equity_market_day(date.fromisoformat(iso)):
+            skipped.append(f"{iso} (market closed)")
+            return {"fetched": fetched, "skipped": skipped, "failed": failed}
         existing = _existing_gex_times(ndate, symbol)
         missing = [t for t in INTRADAY_TIMES if t not in existing]
         print(f"[SYNC] date mode: {iso}, missing={len(missing)} slots: {missing}")
@@ -11168,13 +11274,16 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
             dates_to_process = []
             for day in range(1, last_day + 1):
                 d = date(year, month, day)
-                # Only process Mon-Fri (weekday 0-4)
-                if d.weekday() < 5:
+                if _is_us_equity_market_day(d):
                     dates_to_process.append(d)
         else:
             # Process last max_days days
             yesterday = date.today() - timedelta(days=1)
-            dates_to_process = [yesterday - timedelta(days=i) for i in range(max_days)]
+            dates_to_process = [
+                yesterday - timedelta(days=i)
+                for i in range(max_days)
+                if _is_us_equity_market_day(yesterday - timedelta(days=i))
+            ]
         
         print(f"[SYNC] timeslot mode: target_ntime={target_ntime:04d}, processing {len(dates_to_process)} dates")
         for d in dates_to_process:
@@ -11205,6 +11314,9 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
         for i in range(max_days):
             d = yesterday - timedelta(days=i)
             iso = d.isoformat()
+            if not _is_us_equity_market_day(d):
+                skipped.append(f"{iso} (market closed)")
+                continue
             ndate = int(d.strftime("%Y%m%d"))
             existing = _existing_gex_times(ndate, symbol)
             missing = [t for t in INTRADAY_TIMES if t not in existing]

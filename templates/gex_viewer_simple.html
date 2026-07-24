@@ -62,8 +62,9 @@
       const r = await fetch('/api/dates');
       const d = await r.json();
       const sel = document.getElementById('date-sel');
-      sel.innerHTML = d.dates.map(date => `<option value="${date}">${date}</option>`).join('');
-      if (d.dates.length) loadHistoricalDate();
+      const dates = Array.isArray(d) ? d : (d.dates || []);
+      sel.innerHTML = dates.map(date => `<option value="${date}">${date}</option>`).join('');
+      if (dates.length) loadHistoricalDate();
     }
 
     // Load historical data for selected date
