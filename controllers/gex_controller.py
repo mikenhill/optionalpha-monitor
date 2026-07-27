@@ -5,6 +5,7 @@ and calculates metrics on-the-fly using separate calculation functions.
 """
 
 import json
+from datetime import datetime, timedelta
 from flask import request
 from controllers.base_controller import BaseController
 from controllers.gex_calculations import (
@@ -83,6 +84,27 @@ class GexController(BaseController):
                 )
                 rows = cursor.fetchall()
             
+            cutoff_ndate = int((datetime.strptime(date_str, "%Y-%m-%d") - timedelta(days=90)).strftime("%Y%m%d"))
+            net_gex_history_cache = {}
+
+            def net_gex_percentile_for_time(snapshot_time, current_value):
+                lookup_time = snapshot_time if snapshot_time in TIMES else min(TIMES, key=lambda value: abs(value - snapshot_time))
+                if lookup_time not in net_gex_history_cache:
+                    with get_connection() as con:
+                        history_rows = con.execute(
+                            "SELECT data FROM gex_strike_window "
+                            "WHERE ndate>=? AND ndate<? AND ntime>=? AND ntime<=? "
+                            "AND symbol='SPX' AND source='gex'",
+                            (cutoff_ndate, ndate, lookup_time - 30, lookup_time + 30),
+                        ).fetchall()
+                    net_gex_history_cache[lookup_time] = [
+                        calculate_net_gex(json.loads(history_data))
+                        for (history_data,) in history_rows
+                        if history_data and json.loads(history_data)
+                    ]
+                values = net_gex_history_cache[lookup_time]
+                return round(sum(value <= current_value for value in values) / len(values) * 100, 1) if values else None
+
             snapshots = []
             for row in rows:
                 ndate, ntime, symbol, src, price, data, hmm_label = row
@@ -104,6 +126,8 @@ class GexController(BaseController):
                 
                 # Pre-market: times outside 09:35-15:55 range
                 is_premarket = ntime < 935 or ntime > 1555
+                net_gex_percentile = net_gex_percentile_for_time(ntime, net_gex)
+                net_gex_condition = "Positive GEX" if net_gex >= 0 else "Negative GEX"
                 
                 snapshots.append({
                     "ndate": ndate,
@@ -136,6 +160,8 @@ class GexController(BaseController):
                     "strike_count": len(strikes),
                     "is_premarket": is_premarket,
                     "hmm_label": hmm_label,
+                    "net_gex_condition": net_gex_condition,
+                    "net_gex_percentile": net_gex_percentile,
                     "flip": flip
                 })
             

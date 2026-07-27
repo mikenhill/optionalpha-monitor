@@ -4,6 +4,161 @@
 
 All markdown files in this project are indexed in `@G:\My Drive\Colab Notebooks\optionalpha-monitor\MASTER_MD_INDEX.md`.
 
+## 2026-07-27
+
+### Active Work
+
+Resolve a Net GEX percentile display discrepancy between `/gex` and `/gex-distribution`, clarify which GEX metric was used in the bot overlays, produce trading-log CSVs for Google Sheets, and prepare a VIX 5-minute backfill.
+
+### Changes Made
+
+1. **Fixed double billion-scaling in the GEX Distribution chart title**
+   - File: `@G:\My Drive\Colab Notebooks\optionalpha-monitor\templates\gex_distribution.html`
+   - Problem: the selected snapshot value was divided by `1e9` once to compute the percentile and again inside `formatValue()`, so 546.41M rendered as `0.00B`.
+   - Fix: the title now formats the raw value via `formatValue(selectedSnapshot[metric], metric)` so scaling happens once.
+   - Server restarted on port 5050 to pick up the template change.
+
+### Key Findings
+
+**Percentile discrepancy `/gex` (38.8th pct) vs `/gex-distribution` (40.9%) is expected, not a bug**
+
+| Page | Snapshot | Comparison population | Samples |
+|---|---|---|---:|
+| `/gex-distribution` | 04:41 | Pre-market regime only (`ntime` 0–934) | 22 |
+| `/gex` | 04:41 | Nearest RTH slot (09:35) from `percentile_history` | large |
+
+- `/gex` snaps `ntime=441` to the nearest entry in `TIMES = [935, 1000, ... 1555]`, i.e. 09:35, so its pre-market percentile is an RTH approximation.
+- `/gex-distribution` computes the percentile live against the selected time regime, so it is the more representative figure for pre-market.
+- **Decision:** left as-is. A dedicated pre-market percentile cache would be needed to make `/gex` agree for `ntime < 935`.
+
+**GEX metric used in the bot overlays**
+
+- Both `analyze_orb60_hmm.py` and `analyze_bocca_hmm.py` use **Net GEX** only, via `calculate_net_gex(strikes)`, plus its sign and its `percentile_history` percentile (`metric_name='net_gex'`).
+- The choice was **not** driven by PCA or ML feature ranking. It was chosen because Net GEX is the app's headline GEX metric, the four HMM regimes are themselves ranked by Net GEX, and it has direct dealer-positioning interpretation.
+- Not used in the overlays: `kcs`, `gex_ratio`, `dominance`, `sentiment_pct`, `total_put_vol`, `total_call_gex`, `total_put_gex`.
+
+**VIX source data received**
+
+- File: `vix-5min.csv` (TradeStation `$VIX.X` export).
+- Format: `"Date","Time","Open","High","Low","Close","Up","Down","Volume"`, date as `MM/DD/YYYY`.
+- **Timestamps are standard time, not daylight time** — the export's `08:35` corresponds to an ET trade time of `09:35`, so a **+1 hour shift** is required on load.
+- Confirmed worth loading into SQLite: `vix_5min` is currently populated for only two dates, which is why the Bocca `vix` column is empty.
+
+### Generated Artifacts
+
+- `orb60_hmm_enriched.csv` — ORB-60 trading log for Google Sheets (date, entry time, type, description, pnl, returnPct, HMM label, Net GEX $B, Net GEX percentile, Net GEX sign, underlying open/close)
+- `bocca_hmm_enriched.csv` — same columns for Bocca, plus a `vix` column (currently blank pending backfill)
+
+### Pending Items — VIX Work
+
+1. **Backfill `vix_5min` from `vix-5min.csv`** — parse `MM/DD/YYYY`, apply the **+1 hour** standard-to-ET correction, and upsert `ndate/ntime/open/high/low/close`.
+2. **Re-run `analyze_bocca_hmm.py`** to populate the `vix` column and regenerate `bocca_hmm_enriched.csv`.
+3. **Update `bots/Bocca gap/analysis_bocca_gap.md`** — reconcile the new VIX-at-entry results against the earlier "VIX < 18 → 88.2% win rate" finding and re-test the `VIX ≤ 17 + HMM Positive + Net GEX > 0 + kcs ≥ 0.5` filter.
+4. **Add VIX to `analyze_orb60_hmm.py`** — new `get_vix_at_entry()` lookup and a `vix` column in `orb60_hmm_enriched.csv`.
+5. **Update `bots/analysis_orb60_20260724.md`** with a VIX breakdown and combined VIX × HMM × Net GEX filter simulations.
+6. **Consider a recurring loader** so the TradeStation VIX export can be refreshed the same way as the SPX CSV import.
+
+## 2026-07-26
+
+### Active Work
+
+Overlay HMM regimes and direct Net GEX sign/percentile on the ORB-60 and Bocca paper-traded bots to identify regime/GEX filters that would have improved performance.
+
+### Data Used
+
+- ORB-60 live/paper trades: `bots/ORB-60/v33/ORB-60-Positions.csv` (24 closed trades through 2026-07-24)
+- Bocca live/paper trades: `bots/Bocca/bocca - positions.csv` (50 closed trades through 2026-07-24)
+- ORB-60 backtests: `bots/ORB-60/v33/ORB-60-SCS-Bscktest.csv` and `bots/ORB-60/v33/ORB-60-SPS-Backtest.csv`
+- HMM labels and raw GEX snapshots: `gex.db` / `gex_strike_window`
+- Pre-computed percentiles: `gex.db` / `percentile_history`
+- VIX 5-min: `gex.db` / `vix_5min` (sparse — only two dates populated)
+- Model version: `hmm-v2-20260724T145111Z` (day-bounded sequence decoding)
+
+### Changes Made
+
+1. **Created `analyze_orb60_hmm.py`**
+   - Loads live ORB-60 positions, fetches the closest same-day HMM snapshot and raw GEX data at or before each trade entry, computes Net GEX from strikes, and joins the pre-computed Net GEX percentile.
+   - Prints detailed trade-level table and aggregated performance summaries by HMM regime, Net GEX sign, Net GEX percentile bucket, and combined filter simulations.
+   - Exports enriched trade data to `orb60_hmm_enriched.csv`.
+
+2. **Created `analyze_hmm_by_hour.py`**
+   - Computes HMM state distribution by hour of day across all snapshots since 2026-01-01.
+   - Also breaks down the live ORB-60 trades by entry hour.
+   - Output saved to `hmm_by_hour.csv`.
+
+3. **Created `tmp_filter_check.py` (throwaway verification)**
+   - Verified the proposed practical ORB-60 filter: trade 10:00–11:00 ET and skip Negative Trending entries unless Net GEX is Positive.
+
+4. **Updated `bots/analysis_orb60_20260724.md`**
+   - Replaced prior 23-trade / old-HMM analysis with the new 24-trade results and the new HMM model labels.
+   - Added sections:
+     - Outcomes by HMM Regime (new model)
+     - Outcomes by Direct Net GEX Condition
+     - Net GEX percentile bucket analysis
+     - Combined HMM + Net GEX Filter Simulations
+     - Updated loss review showing all 4 losses occurred in Negative Trending
+     - Updated operating rules and bottom-line workflow
+
+5. **Created `analyze_bocca_hmm.py`**
+   - Mirrors the ORB-60 overlay for the Bocca iron condor bot.
+   - Also fetches VIX at entry from `vix_5min` (largely unavailable in current DB).
+   - Exports enriched trade data to `bocca_hmm_enriched.csv`.
+
+6. **Updated `bots/Bocca gap/analysis_bocca_gap.md`**
+   - Refreshed performance summary to 50 trades, +$1,345, 52.0% win rate.
+   - Replaced the old 4-state HMM section with the new HMM + Net GEX overlay results.
+   - Added Net GEX sign, percentile bucket, and combined filter simulation tables.
+   - Added VIX data caveat and promoted HMM/Net GEX gating to the top recommendation.
+
+### Key Findings
+
+**ORB-60**
+
+| Filter | Trades | Win Rate | Total P/L |
+|---|---:|---:|---:|
+| Live bot (no filter) | 24 | 83.3% | +$140 |
+| Skip HMM Negative Trending | 12 | 91.7%* | +$545 |
+| Trade only Positive GEX | 13 | 92.3% | +$460 |
+| **Proposed: 10–11 ET, skip Neg Trending + Neg GEX** | **13** | **92.3%** | **+$450** |
+
+\* Approximate from kept subset.
+
+- All 4 losses occurred in the **Negative Trending** HMM regime.
+- **Negative Trending + Negative GEX** produced nearly all the damage (~-$450); **Negative Trending + Positive GEX** was roughly flat to slightly positive.
+- **First hour (09:30–10:30 ET)** is ~88% Negative Trending, so a strict regime gate would eliminate almost all ORB-60 setups.
+- HMM state distribution shifts through the day: Negative Trending early, Positive Weakening mid-day, Positive Stable afternoon.
+- Best practical ORB-60 rule: keep the 10:00–11:00 entry window and use Net GEX as a sub-filter inside Negative Trending rather than avoiding the regime entirely.
+
+**Bocca Gap**
+
+| Filter | Trades | Win Rate | Total P/L |
+|---|---:|---:|---:|
+| Live bot (no filter) | 50 | 52.0% | +$1,345 |
+| Skip Negative Volatile | 42 | 61.9%* | **+$2,375** |
+| Keep only Positive HMM regimes | 41 | 63.4%* | +$2,540 |
+| Trade only Positive GEX | 36 | 63.9% | +$1,935 |
+
+\* Win rates for kept subsets computed from regime-level rates.
+
+- **Negative Volatile regime is the dominant loss driver:** 8 trades, 0 wins, -$1,030.
+- **Positive Stable is the best regime:** 23 trades, 69.6% win rate, +$1,976.
+- **Positive GEX strongly outperforms Negative GEX:** +$1,935 vs -$590.
+- VIX-at-entry analysis could not be rerun because `vix_5min` is only populated for two dates in the current DB.
+
+### Generated Artifacts
+
+- `orb60_hmm_enriched.csv` — ORB-60 trade-level HMM label, Net GEX ($B), percentile, and P&L
+- `bocca_hmm_enriched.csv` — Bocca trade-level HMM label, Net GEX ($B), percentile, VIX, and P&L
+- `first_hour_hmm_histogram.csv` — per-day HMM state counts in 09:30–10:30 ET
+- `hmm_by_hour.csv` — HMM state distribution by hour of day
+- `tmp_filter_check.py` — verification of the proposed ORB-60 filter (can be deleted)
+
+### Pending Items
+
+- Continue paper trading with the proposed HMM + Net GEX filter to gather more observations per regime/GEX combination.
+- Re-evaluate once 20+ additional trades have been collected, especially in Positive Stable and Negative Volatile puts.
+- Backfill `vix_5min` so the Bocca VIX-at-entry analysis can be re-run and reconciled with the earlier VIX < 18 finding.
+
 ## 2026-07-23
 
 ### Active Work

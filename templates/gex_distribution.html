@@ -229,7 +229,7 @@
       }
 
       const title = selectedLabel
-        ? `${metricDisplay} Distribution (${selectedLabel}: ${formatValue(selectedValue, metric)}, Percentile: ${percentile}%)`
+        ? `${metricDisplay} Distribution (${selectedLabel}: ${formatValue(selectedSnapshot[metric], metric)}, Percentile: ${percentile}%)`
         : `${metricDisplay} Distribution (Select a snapshot to compare)`;
 
       const layout = {

@@ -41,8 +41,14 @@ Use the following files. Confirm their schemas before analysis and report any un
   - `{PRICE_DATA_PATH}`
 
   State clearly whether the data are true intraday bars or daily OHLC rows.
-  Do not claim to calculate opening-range or intraday breakout features if
-  the source has only one row per day.
+  The standard `spx-5min.csv` export uses **US Central Time** timestamps and
+  does not apply daylight-saving time. During US daylight-saving time, add one
+  hour before aligning bars to US Eastern market time: for example, `08:35` in
+  the CSV is `09:35 ET`. Apply the appropriate Central-to-Eastern conversion
+  for the trade date before calculating an opening range, entry-time price,
+  breakout, or any other intraday feature. State the conversion used in the
+  report. Do not claim to calculate opening-range or intraday breakout features
+  if the source has only one row per day.
 
 - **HMM regime source:**
   - `{GEX_DATABASE_PATH}`

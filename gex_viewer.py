@@ -1227,46 +1227,41 @@ def _backfill_hmm_labels_for_snapshot(only_null: bool = False) -> dict:
                 "FROM gex_strike_window WHERE ndate=? AND symbol='SPX' AND source='gex' AND ntime>=935 ORDER BY ntime",
                 (ndate,),
             ).fetchall()
-        snaps = []
+        timed_snaps = []
         for ntime, uprice, data_json in rows:
             if not uprice or not data_json:
                 continue
             try:
                 strikes = json.loads(data_json)
-            except:
+            except Exception:
                 continue
             if not strikes:
                 continue
-            
-            # Calculate HMM features using gex_calculations module
             sentiment = calculate_sentiment(strikes)
             net_gex = calculate_net_gex(strikes)
             kcs = calculate_kcs(strikes, uprice)
             key_stats = calculate_key_strike_stats(strikes, uprice)
             total_oi_vol = calculate_total_oi_and_vol(strikes)
-            
-            snaps.append({
+            timed_snaps.append((ntime, {
                 "uprice": uprice,
                 "net_gex": net_gex,
                 "kcs": kcs,
                 "sentiment_pct": sentiment,
                 "key_strike": key_stats["key_strike"],
                 "total_put_vol": total_oi_vol["total_put_vol"],
-            })
+            }))
         
-        if not snaps:
+        if not timed_snaps:
             continue
-        hmm_results = predict_hmm_sequence(snaps)
-        for (ntime, *_), hmm in zip(rows, hmm_results):
-            state = hmm.get("state")
-            label = hmm.get("label")
-            with _db() as con:
+        hmm_results = predict_hmm_online(timed_snaps)
+        with _db() as con:
+            for (ntime, _), hmm in zip(timed_snaps, hmm_results):
                 con.execute(
-                    "UPDATE gex_strike_window SET hmm_state=?, hmm_label=? "
+                    "UPDATE gex_strike_window SET hmm_state=?, hmm_label=?, hmm_model_version=? "
                     "WHERE ndate=? AND ntime=? AND symbol='SPX' AND source='gex'",
-                    (state, label, ndate, ntime),
+                    (hmm.get("state"), hmm.get("label"), hmm.get("model_version"), ndate, ntime),
                 )
-            updated += 1
+                updated += 1
     return {"updated": updated}
 
 
@@ -3744,12 +3739,31 @@ def _ensure_hmm_tables() -> None:
                 model_blob  BLOB NOT NULL
             )
         """)
-        # REMOVED: snapshot table no longer exists
-        # caps = [r[1] for r in con.execute("PRAGMA table_info(snapshot)").fetchall()]
-        # if "hmm_state" not in caps:
-        #     con.execute("ALTER TABLE snapshot ADD COLUMN hmm_state INTEGER")
-        # if "hmm_label" not in caps:
-        #     con.execute("ALTER TABLE snapshot ADD COLUMN hmm_label TEXT")
+        model_columns = {row[1] for row in con.execute("PRAGMA table_info(hmm_model)").fetchall()}
+        if "model_version" not in model_columns:
+            con.execute("ALTER TABLE hmm_model ADD COLUMN model_version TEXT")
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS hmm_model_history (
+                model_version TEXT PRIMARY KEY,
+                trained_at TEXT NOT NULL,
+                n_samples INTEGER NOT NULL,
+                n_states INTEGER NOT NULL,
+                features TEXT NOT NULL,
+                state_labels TEXT NOT NULL,
+                model_blob BLOB NOT NULL,
+                archived_at TEXT NOT NULL
+            )
+        """)
+        snapshot_columns = {row[1] for row in con.execute("PRAGMA table_info(gex_strike_window)").fetchall()}
+        if "hmm_model_version" not in snapshot_columns:
+            con.execute("ALTER TABLE gex_strike_window ADD COLUMN hmm_model_version TEXT")
+        con.execute("""
+            UPDATE hmm_model
+            SET model_version = COALESCE(
+                model_version,
+                'legacy-' || REPLACE(REPLACE(REPLACE(trained_at, '-', ''), ':', ''), '+00:00', '')
+            )
+        """)
 
 
 # HMM feature set (5 features covering the 5 independent PCA dimensions)
@@ -3784,7 +3798,7 @@ def _build_hmm_matrix() -> tuple:
             "ORDER BY ndate, ntime"
         ).fetchall()
 
-    records = []
+    records_by_date = {}
     for row in rows:
         ndate, ntime, symbol, source, uprice, data_json = row
         
@@ -3810,7 +3824,7 @@ def _build_hmm_matrix() -> tuple:
         key_strike = key_stats["key_strike"] or uprice
         dist_to_key = abs(uprice - key_strike)
         
-        records.append({
+        records_by_date.setdefault(ndate, []).append({
             "net_gex":       net_gex / 1e9,
             "kcs":           kcs,
             "sentiment_pct": sentiment,
@@ -3818,13 +3832,15 @@ def _build_hmm_matrix() -> tuple:
             "total_put_vol": total_oi_vol["total_put_vol"] / 1e3,
         })
 
+    lengths = [len(day_records) for day_records in records_by_date.values() if day_records]
+    records = [record for day_records in records_by_date.values() for record in day_records]
     if len(records) < 20:
-        return None, None, None
+        return None, None, None, None
 
     df = pd.DataFrame(records)
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(df[HMM_FEATURES].values)
-    return X_scaled, scaler, df
+    return X_scaled, scaler, df, lengths
 
 
 def _label_hmm_states(model, scaler) -> list:
@@ -3874,7 +3890,7 @@ def _train_hmm(force: bool = False) -> dict:
             if age_days < 7:
                 return {"status": "skipped", "reason": f"model is {age_days}d old", "n_samples": row[1]}
 
-    X_scaled, scaler, df = _build_hmm_matrix()
+    X_scaled, scaler, df, lengths = _build_hmm_matrix()
     if X_scaled is None:
         return {"status": "error", "reason": "insufficient data (<20 snapshots)"}
 
@@ -3890,18 +3906,29 @@ def _train_hmm(force: bool = False) -> dict:
         random_state=42,
         verbose=False,
     )
-    model.fit(X_scaled)
+    model.fit(X_scaled, lengths=lengths)
 
     state_labels = _label_hmm_states(model, scaler)
     trained_at = datetime.now(timezone.utc).isoformat()
+    model_version = f"hmm-v2-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
 
     blob = pickle.dumps({"model": model, "scaler": scaler})
     with _db() as con:
+        previous = con.execute(
+            "SELECT model_version, trained_at, n_samples, n_states, features, state_labels, model_blob FROM hmm_model WHERE id=1"
+        ).fetchone()
+        if previous:
+            con.execute("""
+                INSERT OR REPLACE INTO hmm_model_history
+                (model_version, trained_at, n_samples, n_states, features, state_labels, model_blob, archived_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (*previous, trained_at))
         con.execute("""
-            INSERT OR REPLACE INTO hmm_model (id, trained_at, n_samples, n_states, features, state_labels, model_blob)
-            VALUES (1, ?, ?, ?, ?, ?, ?)
+            INSERT OR REPLACE INTO hmm_model
+            (id, trained_at, n_samples, n_states, features, state_labels, model_blob, model_version)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?)
         """, (trained_at, len(X_scaled), HMM_N_STATES, json.dumps(HMM_FEATURES),
-              json.dumps(state_labels), blob))
+              json.dumps(state_labels), blob, model_version))
 
     # Regenerate stored HMM labels for all historical snapshots using the new model.
     hmm_backfill = _backfill_hmm_labels_for_snapshot()
@@ -3912,6 +3939,8 @@ def _train_hmm(force: bool = False) -> dict:
         "n_states": HMM_N_STATES,
         "state_labels": state_labels,
         "trained_at": trained_at,
+        "model_version": model_version,
+        "sequence_count": len(lengths),
         "trans_matrix": model.transmat_.tolist(),
         "hmm_backfill": hmm_backfill,
     }
@@ -5094,16 +5123,16 @@ def api_pca():
 
 
 def _load_hmm() -> tuple:
-    """Load the HMM model and scaler from DB. Returns (model, scaler, labels) or (None, None, None)."""
+    """Load the HMM model, scaler, labels, and version from DB."""
     import pickle
     with _db() as con:
-        row = con.execute("SELECT model_blob, state_labels FROM hmm_model WHERE id=1").fetchone()
+        row = con.execute("SELECT model_blob, state_labels, model_version FROM hmm_model WHERE id=1").fetchone()
     if not row:
-        return None, None, None
+        return None, None, None, None
     import json
     payload = pickle.loads(row[0])
     labels = json.loads(row[1])
-    return payload["model"], payload["scaler"], labels
+    return payload["model"], payload["scaler"], labels, row[2]
 
 
 def _snap_to_hmm_row(snap: dict) -> list:
@@ -5129,17 +5158,31 @@ def predict_hmm_sequence(snaps: list) -> list:
     import numpy as np
     if not snaps:
         return []
-    model, scaler, labels = _load_hmm()
+    model, scaler, labels, model_version = _load_hmm()
     if model is None:
-        return [{"state": None, "label": None} for _ in snaps]
+        return [{"state": None, "label": None, "model_version": None} for _ in snaps]
 
     X = np.array([_snap_to_hmm_row(s) for s in snaps])
     X_scaled = scaler.transform(X)
     states = model.predict(X_scaled)
     return [
-        {"state": int(s), "label": labels[s] if s < len(labels) else f"State {s}"}
+        {
+            "state": int(s),
+            "label": labels[s] if s < len(labels) else f"State {s}",
+            "model_version": model_version,
+        }
         for s in states
     ]
+
+
+def predict_hmm_online(timed_snaps: list) -> list:
+    """Decode each snapshot from the start of its session through that snapshot only."""
+    results = []
+    snaps = [snap for _, snap in timed_snaps]
+    for index in range(len(snaps)):
+        sequence_result = predict_hmm_sequence(snaps[:index + 1])
+        results.append(sequence_result[-1] if sequence_result else {"state": None, "label": None, "model_version": None})
+    return results
 
 
 def predict_hmm_state(snap: dict) -> dict:
@@ -9858,15 +9901,16 @@ def api_gex_fetch_live():
             
             hmm_results = predict_hmm_sequence(snap_features)
             if hmm_results:
-                hmm_state = hmm_results[0].get("state")
-                hmm_label = hmm_results[0].get("label")
+                hmm = hmm_results[0]
+                hmm_state = hmm.get("state")
+                hmm_label = hmm.get("label")
                 
                 # Update the stored record with HMM labels
                 with _db() as con:
                     con.execute(
-                        "UPDATE gex_strike_window SET hmm_state=?, hmm_label=? "
+                        "UPDATE gex_strike_window SET hmm_state=?, hmm_label=?, hmm_model_version=? "
                         "WHERE ndate=? AND ntime=? AND symbol='SPX' AND source='gex'",
-                        (hmm_state, hmm_label, ndate, ntime),
+                        (hmm_state, hmm_label, hmm.get("model_version"), ndate, ntime),
                     )
         
         # Recalculate percentiles for this time slot
@@ -11182,15 +11226,16 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
             
             hmm_results = predict_hmm_sequence(snap_features)
             if hmm_results:
-                hmm_state = hmm_results[0].get("state")
-                hmm_label = hmm_results[0].get("label")
+                hmm = hmm_results[0]
+                hmm_state = hmm.get("state")
+                hmm_label = hmm.get("label")
                 
                 # Update the stored record with HMM labels
                 with _db() as con:
                     con.execute(
-                        "UPDATE gex_strike_window SET hmm_state=?, hmm_label=? "
+                        "UPDATE gex_strike_window SET hmm_state=?, hmm_label=?, hmm_model_version=? "
                         "WHERE ndate=? AND ntime=? AND symbol=? AND source='gex'",
-                        (hmm_state, hmm_label, ndate, ntime, symbol),
+                        (hmm_state, hmm_label, hmm.get("model_version"), ndate, ntime, symbol),
                     )
             print(f"[SYNC] HMM for {ndate}@{ntime:04d}: state={hmm_state}, label={hmm_label}")
         else:

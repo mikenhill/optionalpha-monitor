@@ -383,7 +383,13 @@ CREATE TABLE trade_signals (
 ```
 
 #### `vix_5min`
-**Purpose:** VIX 5-minute OHLC bars from yfinance.
+**Purpose:** VIX 5-minute OHLC bars. Populated from yfinance (`^VIX`) and, from 2026-07-27, backfilled from a TradeStation `$VIX.X` CSV export (`vix-5min.csv`).
+
+**TradeStation import notes:**
+- Export columns: `"Date","Time","Open","High","Low","Close","Up","Down","Volume"`
+- `Date` is `MM/DD/YYYY`
+- `Time` is **standard time, not daylight time** — a **+1 hour** shift is required to align with the ET `ntime` convention used elsewhere (export `08:35` = ET `09:35`)
+- `Up`/`Down`/`Volume` are always zero for the cash index and are discarded
 ```sql
 CREATE TABLE vix_5min (
                 ndate INTEGER NOT NULL,
@@ -947,6 +953,12 @@ optionalpha-monitor/
 ---
 
 ## 11. Version History
+
+**2026-07-27:**
+- Fixed double billion-scaling in the `/gex-distribution` chart title (`templates/gex_distribution.html`); the selected snapshot value was scaled by `1e9` both when computing the percentile and again inside `formatValue()`.
+- Documented that `/gex` and `/gex-distribution` percentiles legitimately differ for pre-market snapshots: `/gex` snaps `ntime` to the nearest RTH slot in `percentile_history`, whereas `/gex-distribution` computes the percentile against the selected time regime. Left as-is; a pre-market percentile cache would be needed to reconcile them.
+- Documented the TradeStation `$VIX.X` CSV import format and the required +1 hour standard-to-ET correction for `vix_5min`.
+- Confirmed the ORB-60/Bocca bot overlays use **Net GEX** (value, sign, percentile) only, chosen because it is the app's headline GEX metric and the basis of the four HMM regime rankings — not selected via PCA or ML feature importance.
 
 **2026-07-17:**
 - Fixed Magnet Days tab frontend: `clearAverages()` now clears both tables (`allRows1200`/`sortedRows1200`) and `computeAverages()` reloads both `/api/magnet/rows` and `/api/magnet/rows-1200`.

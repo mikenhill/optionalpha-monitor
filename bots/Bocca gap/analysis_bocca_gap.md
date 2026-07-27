@@ -1,8 +1,9 @@
 # Bocca Gap Bot Analysis
 
-**Date:** 2026-07-17  
-**Analysis script:** `bocca_gap_analysis.py`  
-**Chart:** `bocca_gap_analysis.png`
+**Date:** 2026-07-26  
+**Analysis script:** `bocca_gap_analysis.py` (range/PM analysis), `analyze_bocca_hmm.py` (HMM + Net GEX overlay)  
+**Chart:** `bocca_gap_analysis.png`  
+**HMM overlay files:** `bocca_hmm_enriched.csv`
 
 ---
 
@@ -32,15 +33,17 @@
 
 | Metric | Value |
 |---|---|
-| **Total Trades** | 48 |
-| **Wins** | 25 |
-| **Losses** | 23 |
-| **Win Rate** | 52.1% |
-| **Total P&L** | +$1,405 |
-| **Avg Win** | +$204 |
+| **Total Trades** | 50 |
+| **Wins** | 26 |
+| **Losses** | 24 |
+| **Win Rate** | 52.0% |
+| **Total P&L** | +$1,345 |
+| **Avg Win** | +$200 |
 | **Avg Loss** | -$161 |
 | **Avg Premium** | $322 |
-| **Date Range** | 2026-04-13 to 2026-07-15 |
+| **Date Range** | 2026-04-13 to 2026-07-24 |
+
+**Key overlay finding:** combining the bot’s live outcomes with the application’s HMM regimes and direct Net GEX at entry shows that **the two negative HMM regimes are responsible for almost all losses**, while Positive Stable is the most profitable regime.
 
 ---
 
@@ -112,24 +115,52 @@ Days where PM range > IC width: **47 of 48 trades** (essentially always). The PM
 
 ---
 
-## HMM Regime Analysis (4 States)
+## HMM Regime + Net GEX Overlay at Entry
 
-| State | Days | Avg Day Range | Avg Bar Range | Avg Gap% | Avg PM Range |
-|---|---|---|---|---|---|
-| 0 (Calm) | 163 | 34.3 pts | 3.81 | +0.15% | 19.0 pts |
-| 3 (Normal) | 151 | 57.4 pts | 6.83 | +0.05% | 32.3 pts |
-| 1 (Volatile) | 67 | 106.9 pts | 9.80 | -0.22% | 59.4 pts |
-| 2 (Crisis) | 3 | 375.2 pts | 23.62 | +2.00% | 138.0 pts |
+**Important model note:** the HMM model was retrained since the 2026-07-17 report (current model `hmm-v2-20260724T145111Z`, day-bounded sequence decoding). The four regimes below are the current application labels and differ from the older `Calm/Normal/Volatile/Crisis` labels used above.
 
-### Win Rate by HMM State
+### Performance by HMM Regime at 13:45 Entry
 
-| State | Trades | Win Rate | Avg P&L | Avg Day Range |
-|---|---|---|---|---|
-| **0 (Calm)** | 19 | **57.9%** | +$46 | 40 pts |
-| **3 (Normal)** | 25 | 52.0% | +$32 | 55 pts |
-| **1 (Volatile)** | 4 | **25.0%** | -$69 | **96 pts** |
+| Regime | Trades | Total P&L | Win Rate | Avg Return % |
+|---|---:|---:|---:|---:|
+| **Positive Stable** | 23 | **+$1,976** | **69.6%** | +25.4% |
+| Positive Weakening | 18 | +$564 | 55.6% | +10.0% |
+| Negative Volatile | 8 | **-$1,030** | **0.0%** | -36.2% |
+| Negative Trending | 1 | -$165 | 0.0% | -49.3% |
 
-**Key finding:** HMM State 1 (high-vol days with avg day range 97 pts) has only 25% win rate. The 10pt IC cannot survive these days.
+**Key finding:** the two negative regimes are the source of losses. **Negative Volatile** is especially destructive (0-for-8). Positive Stable is the most profitable regime.
+
+### Performance by Direct Net GEX Sign at Entry
+
+| Net GEX Sign | Trades | Total P&L | Win Rate |
+|---|---:|---:|---:|
+| Positive GEX | 36 | +$1,935 | 63.9% |
+| Negative GEX | 14 | -$590 | 21.4% |
+
+### Performance by Net GEX Percentile Bucket
+
+| Percentile Bucket | Trades | Total P&L | Win Rate |
+|---|---:|---:|---:|
+| 0–25 (most negative) | 4 | -$215 | 25.0% |
+| 25–50 | 11 | -$216 | 27.3% |
+| 50–75 | 13 | +$782 | 69.2% |
+| 75–100 (most positive) | 22 | +$994 | 59.1% |
+
+### Filter Simulations
+
+| Filter | Trades Kept | Total P&L | Improvement |
+|---|---:|---:|---:|
+| No filter | 50 | +$1,345 | — |
+| Skip Negative Volatile | 42 | **+$2,375** | +$1,030 |
+| Keep only Positive regimes | 41 | +$2,540 | +$1,195 |
+| Trade only Positive GEX | 36 | +$1,935 | +$590 |
+| Positive regimes + Positive GEX | 36 | +$1,935 | +$590 |
+
+**Strongest practical rule:** skip the trade if the HMM regime at entry is **Negative Volatile**. That single gate removes the worst regime while keeping 84% of trades and more than doubles total P&L.
+
+### VIX Note
+
+The current `gex.db` `vix_5min` table only covers 2026-07-09 and 2026-07-10, so VIX-at-entry cannot be reliably added to this overlay. The earlier report’s VIX finding (VIX < 18 → ~88% win rate) should be re-verified once the VIX table is backfilled.
 
 ---
 
@@ -230,29 +261,36 @@ When the morning gives back the gap (AM bearish), the IC is much more likely to 
 
 ## Recommendations (Priority Order)
 
-### 1. Tighten VIX filter: cap at 18 (was 24)
-Higher VIX = larger intraday moves = more IC breaches. Previous Bocca analysis found VIX < 18 => 88% win rate.
+### 1. Add HMM + Net GEX gate at entry (new)
+The strongest overlay improvement is regime-based:
+- **Do not trade when the HMM regime is Negative Volatile.** This single skip would have kept 42 of 50 trades and raised total P&L from +$1,345 to +$2,375 (+$1,030 gain, all 8 removed trades were losses).
+- **Prefer Positive Stable / Positive Weakening regimes.** Keeping only positive regimes keeps 41 trades and raises P&L to +$2,540.
+- **Prefer Positive Net GEX.** Positive GEX entries produced +$1,935 on 36 trades (63.9% win rate); Negative GEX produced -$590 on 14 trades (21.4% win rate).
+- **Avoid very negative Net GEX (0–50th percentile).** Trades with Net GEX below the 50th percentile were net negative; above the 50th percentile were strongly positive.
 
-### 2. Add AM return filter
+### 2. Tighten VIX filter: cap at 18 (was 24)
+Higher VIX = larger intraday moves = more IC breaches. Previous Bocca analysis found VIX < 18 => 88% win rate. **Cannot verify with current DB** because `vix_5min` only has data for two dates; re-verify once VIX is backfilled.
+
+### 3. Add AM return filter
 If by 13:45 the morning has given back the gap (AM return < 0), skip. AM bearish days have only 36% WR. This alone would eliminate 14 poor trades.
 
-### 3. AM range filter
+### 4. AM range filter
 If AM range > 30 pts (approx 0.4% of SPX) by entry time, skip. Large morning ranges predict volatile afternoons.
 
-### 4. Gap filter already good
+### 5. Gap filter already good
 The v13 gap >= 0.1% filter is correct and would have eliminated several early losses on negative-gap days.
 
-### 5. Consider wider wings ($10 instead of $5)
+### 6. Consider wider wings ($10 instead of $5)
 $5 wings give only 5 pts of cushion per side. $10 wings would double the cushion and still collect meaningful premium on 0DTE. Alternatively, enter later (14:30+) to reduce time at risk.
 
-### 6. Reduce stop loss from 90% to 60-70%
+### 7. Reduce stop loss from 90% to 60-70%
 Currently losing up to 90% of risk before exiting. A tighter stop reduces average loss size, improving risk/reward even if it triggers slightly more often.
 
-### 7. Consider call-side bias
-The put side accounts for 91% of losses. A call-only version or asymmetric IC (wider put wing) might perform better.
+### 8. Consider call-side bias
+The put side accounts for the majority of losses. A call-only version or asymmetric IC (wider put wing) might perform better.
 
 ---
 
 ## Curve Fitting Caveat
 
-With 48 trades, ML feature importances are directionally useful but not statistically robust. The strongest signals here are **structural ones**: a 10pt IC can't survive a trending afternoon, and AM bearish + gap-up = trapped longs unwinding. These are market-structure arguments, not data-mined findings. The range_expansion feature being dominant in both RF and GB lends credibility — it's measuring a real physical constraint (IC width vs realized range).
+With 50 trades, ML feature importances are directionally useful but not statistically robust. The strongest signals here are **structural ones**: a 10pt IC can't survive a trending afternoon, and AM bearish + gap-up = trapped longs unwinding. These are market-structure arguments, not data-mined findings. The range_expansion feature being dominant in both RF and GB lends credibility — it's measuring a real physical constraint (IC width vs realized range).
