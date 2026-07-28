@@ -49,8 +49,8 @@ python analyze_bocca_hmm.py
 
 - Each script matches every closed trade to its latest same-day, at-or-before-entry HMM label, direct Net GEX (sign + percentile), and VIX close.
 - **Outputs (all persisted to disk, nothing terminal-only):**
-  - `bots\ORB-60\v33\orb60_hmm_enriched.csv` / `bots\Bocca\bocca_hmm_enriched.csv` — per-trade enrichment (also the spreadsheet-ready file for Google Sheets).
-  - `bots\ORB-60\v33\orb60_hmm_report.txt` / `bots\Bocca\bocca_hmm_report.txt` — the full console output (performance by HMM regime, Net GEX sign, Net GEX percentile bucket, VIX bucket, and all filter simulations), timestamped, overwritten on every run.
+  - `bots\ORB-60\orb60_hmm_enriched.csv` / `bots\Bocca\bocca_hmm_enriched.csv` — per-trade enrichment (also the spreadsheet-ready file for Google Sheets).
+  - `bots\ORB-60\orb60_hmm_report.txt` / `bots\Bocca\bocca_hmm_report.txt` — the full console output (performance by HMM regime, Net GEX sign, Net GEX percentile bucket, VIX bucket, and all filter simulations), timestamped, overwritten on every run.
 - **Interpretation check before proceeding:** confirm no `UNKNOWN` HMM/GEX/VIX values, confirm HMM model version is consistent, and note the `hmm_ntime`/entry-time gap for any trade where it looks unusually large.
 - This step is not just a data-quality check — it is the actual computation engine. The two `.txt` report files are the authoritative source for every number quoted in the final Markdown report; do not skip this step even if you don't need the enriched CSV for Sheets.
 

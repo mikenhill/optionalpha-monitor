@@ -8,25 +8,11 @@ from collections import defaultdict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from controllers.gex_calculations import calculate_net_gex
+import bot_analysis_common as common
 
 DB_PATH = 'gex.db'
-POSITIONS_PATH = Path('bots/ORB-60/v33/ORB-60-Positions.csv')
+POSITIONS_PATH = Path('bots/ORB-60/ORB-60-Positions.csv')
 REPORT_PATH = POSITIONS_PATH.parent / 'orb60_hmm_report.txt'
-
-
-class _Tee:
-    """Duplicate writes to multiple streams (e.g. console + a report file)."""
-
-    def __init__(self, *streams):
-        self.streams = streams
-
-    def write(self, data):
-        for s in self.streams:
-            s.write(data)
-
-    def flush(self):
-        for s in self.streams:
-            s.flush()
 
 
 def time_to_ntime(t: datetime) -> int:
@@ -157,17 +143,17 @@ def load_positions(path: Path):
 
 def main():
     real_stdout = sys.stdout
-    report_file = open(REPORT_PATH, 'w', encoding='utf-8')
-    sys.stdout = _Tee(real_stdout, report_file)
+    tee = common.Tee(real_stdout)
+    sys.stdout = tee
     try:
-        _run(report_file)
+        _run()
     finally:
         sys.stdout = real_stdout
-        report_file.close()
+        common.write_report_file(REPORT_PATH, tee.getvalue())
         print(f"Full console report also written to: {REPORT_PATH.resolve()}")
 
 
-def _run(report_file):
+def _run():
     print(f"Report generated: {datetime.now().isoformat(timespec='seconds')}")
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()

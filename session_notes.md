@@ -4,6 +4,108 @@
 
 All markdown files in this project are indexed in `@G:\My Drive\Colab Notebooks\optionalpha-monitor\MASTER_MD_INDEX.md`.
 
+## 2026-07-28
+
+### Active Work
+
+Objective 1: build a repeatable, documented workflow for analysing the Bocca and ORB-60 position logs with the HMM + Net GEX + VIX overlay, then produce updated decision-ready Markdown reports for both bots.
+
+### Changes Made
+
+1. **Persisted the bot-overlay console output** (`analyze_orb60_hmm.py`, `analyze_bocca_hmm.py`)
+   - Added a `_Tee` stdout wrapper so every run writes its full console output (HMM/Net GEX/VIX performance tables and all filter simulations) to a companion `.txt` file next to the enriched CSV, in addition to printing to the terminal.
+   - New outputs: `bots/ORB-60/v33/orb60_hmm_report.txt`, `bots/Bocca/bocca_hmm_report.txt`. Each is timestamped and overwritten on every run.
+   - Rationale: the filter-simulation results (e.g. `Positive GEX + HMM Positive`, `VIX >= 15, skip NegTrend+NegGEX`) were previously terminal-only and were being lost/only partially transcribed into reports.
+
+2. **Added `bots/BOT_POSITION_LOG_ANALYSIS_GUIDE.md`**
+   - Single-source, 7-step guide: update SPX/VIX → load historical GEX → check HMM label coverage → confirm position-log cut-off → run the enrichment scripts → gather remaining report inputs (bot config exports, prior reports) → generate the Markdown report via `BOT_ANALYSIS_REPORT_PROMPT.md`.
+   - Written so the Google Doc daily-routine notes can reference this single file instead of duplicating steps.
+
+3. **Confirmed the SPX/VIX CSV importer is a date-level replace, not append-only**
+   - For every ET date present in an uploaded file, `/api/market-data/load-csv` deletes existing rows for that date and inserts the file's rows (`gex_viewer.py` lines ~8415-8424). Re-uploading overlapping days (e.g. the last 2 trading days every morning) is therefore safe and will not raise a primary-key conflict — but uploading a partial/incomplete day will overwrite a previously complete one.
+
+4. **Verified data coverage before generating reports**
+   - GEX RTH data: 2026-01-02 → 2026-07-27 (141 dates), 0 RTH snapshots missing `hmm_label`.
+   - VIX: 2026-01-02 → 2026-07-27 (full coverage, no longer sparse).
+   - Single HMM model version in use throughout: `hmm-v2-20260724T145111Z` — no mixed-model risk in this dataset.
+   - Position logs (both bots) end 2026-07-24; **not confirmed** whether the bots had no qualifying trade on 2026-07-27 (a trading Monday) or the exports are stale — flagged as an open item.
+
+5. **Reconciled the ORB-60 v29/v33 "config version" question (previously an open item)**
+   - `ORB-60 Put Spread – high/low price` (routine v33, tag `test a`) and `ORB-60 Call Spread – high/low price` (routine v29, tag `test b`) are **two permanently separate scanners**, not sequential versions of one bot. Every trade's `tags` field maps 1:1 to its scanner. No version-drift ambiguity in this dataset.
+
+6. **Generated two updated, decision-ready Markdown reports** (`bots/BOT_ANALYSIS_REPORT_PROMPT.md` template)
+   - `bots/analysis_orb60_20260728.md` — supersedes `bots/analysis_orb60.md` (2026-07-17). Key findings: all 3 historical losses occurred in the **Negative Trending** HMM regime; VIX 18–22 (5 trades) accounts for almost all of the book's drag; the new 2026-07-24 loss repeats the previously identified narrow-ORB/fake-breakout/reversal pattern, mirrored onto the call side. No configuration change recommended; all findings framed as manual-review flags pending a larger forward sample.
+   - `bots/Bocca gap/analysis_bocca_gap_20260728.md` — supersedes `bots/Bocca gap/analysis_bocca_gap.md` (2026-07-26). Trade set/HMM/Net-GEX findings unchanged (same 50 trades); the material update is **full VIX coverage** (50/50, up from 2/50), which **retires** the earlier "VIX<18 → 88.2% win rate" claim (clean-data comparable bucket is 68.8%) and confirms VIX adds no independent signal beyond the HMM/Net-GEX regime for this bot.
+
+### Key Findings
+
+- **ORB-60:** Negative Trending HMM regime = 100% of historical losses (3/3); VIX 18–22 bucket = -$435 across 5 trades vs. +$515 for the 15–18 bucket; risk/reward remains fragile (avg loss ≈4.7x avg win on an 87.5% win rate).
+- **Bocca:** Negative Volatile HMM regime remains 0-for-8 (-$1,030), the strongest single gate found; VIX is confirmed redundant with HMM/Net-GEX (the `VIX<=17` subset is identical to `VIX<=17 + Positive HMM + Positive GEX`).
+- **Data-quality note:** running the enrichment scripts is not merely a check — it is the source computation for every number in the Markdown reports; the new `.txt` report files are now the authoritative record of that output.
+
+### Pending Items
+
+1. **Confirm position-log currency**: verify with Option Alpha whether ORB-60/Bocca genuinely had no trade on 2026-07-27, or refresh the position exports.
+2. **Obtain a current Bocca bot configuration export** from the Bots tab — still missing from the repo; the 2026-07-28 report's config table is carried forward unverified from the prior report.
+3. Continue logging HMM/VIX-flagged candidate trades (traded and rejected) to build a forward sample before considering any hard configuration gate for either bot.
+4. `gex.db` is currently staged/tracked in git (binary, grew from ~31.6MB to ~33.8MB this session) — confirm this is intentional before the next commit; consider `.gitignore` if not.
+
+### Next Session
+
+Objective 2: extend this analysis to a wider set of position logs (ORB-15, ORB-30, etc.) and use SPX price data to evaluate which exit strategy (take-profit / stop-loss / hold-to-EOD), combined with HMM and Net GEX, would have been most profitable historically.
+
+---
+
+## Objective 2 (same day, 2026-07-28): synthetic ORB-60 backtest + config recommendation
+
+### Active Work
+
+Extend beyond live-trade logs: gather a wider set of bot folders, discover that most trade the same underlying signal, then build a synthetic options-pricing-model backtest to compare exit-strategy and strike-placement variants no live bot has actually run, and recommend 3–4 configs (with HMM/Net-GEX/VIX "when to run" rules) for a forward paper-trading trial.
+
+### Changes Made
+
+1. **Restructured bot folder layout to a consistent one-subfolder-per-bot convention**
+   - `bots/ORB-60/v33/*` → `bots/ORB-60/*` (dropped the version subfolder).
+   - `spx-5min.csv` / `vix-5min.csv` moved to `bots/` (shared across all bots, per user convention).
+   - `analysis_orb60_20260728.md` and `analysis_bocca_gap_20260728.md` moved into their respective bot subfolders (`bots/ORB-60/`, `bots/Bocca/`).
+   - Removed a stray duplicate/older ORB-60 position export (`bots/BOTA2AaSt8al...csv`).
+   - **Correction to a prior report**: `analysis_orb60_20260728.md` originally claimed to supersede `analysis_orb60.md` (2026-07-17); discovered during the restructure that `analysis_orb60_20260724.md` (dated 2026-07-26) was the actual most recent prior report and was missed in the original search. Fixed the supersession chain and flagged an unresolved posture divergence (that report recommended a hard regime-based disable rule; the new report treated the same evidence as manual-review only) for the user to decide.
+
+2. **Discovered 5 additional bot folders already gathered** (ORB-15, ORB-30, ORB-30.5-Kirk, ORB-60-Alexis-10 Wide, ORB-60.5-Kirk, ORB-60 Gap) and generalized the enrichment tooling to handle them:
+   - Added `bot_analysis_common.py` (shared DB lookups, auto-detection of position-log/config CSVs by column signature, generic position parsing, cross-bot overlap detection) and `analyze_bot_hmm.py` (bot-agnostic HMM/Net-GEX/VIX enrichment for any `bots/<name>/` folder).
+   - **Found and fixed a Google-Drive-sync-related reliability bug**: per-line `Tee` writes to the report `.txt` file (on a Google Drive–synced path) caused non-deterministic cross-bot overlap results and an intermittent `OSError` on write. Fixed by buffering full output in memory and writing it in a single call with retry. Applied the same fix to `analyze_orb60_hmm.py` and `analyze_bocca_hmm.py`.
+   - **Confirmed pervasive cross-bot overlap**: 26–100% of trades per bot share the same date/near-identical entry time/overlapping strikes with another bot folder — most "different bots" are the same underlying ORB-15/30/60 signal traded through different configs (owner, width, exit style), not independent strategies. This invalidates naively pooling trades across bots for statistics.
+
+3. **Built a Black-Scholes options-pricing approximation** (`options_pricing.py`) and calibrated it (`calibrate_options_model.py`) against all 199 real trades across all 8 bots, since Option Alpha's exports have no intraday premium history.
+   - Result: median entry-IV/VIX bias 0.998 (~1:1, reassuring), but wide trade-to-trade variance (stdev 0.33) and ~18% median exit-price prediction error — disclosed as a standing caveat on all model-based output going forward.
+   - Report: `bots/OPTIONS_MODEL_CALIBRATION_REPORT.txt`.
+
+4. **Built and validated a synthetic 60-minute ORB breakout detector + backtest engine** (`orb_backtest_engine.py`)
+   - Detector logic mirrors the live bots' documented entry criteria, applied directly to `spx_ohlc_5min`. Validated at **100% direction match** against ORB-60's 24 real trades (entry timing matched almost exactly, one 2-hour outlier).
+   - Ran across all 391 days of SPX history (385 clean breakout events — ~16x ORB-60's own live sample).
+
+5. **Found and fixed a real stop-loss convention bug during model validation**
+   - Initially coded "130% stop loss" as "exit when value reaches 1.3x credit" (a 30% loss). Confirmed against three of ORB-60's real recorded stop-outs (closePrice/openPrice ratios of 2.37–2.46x) that the correct convention is **"loss = 130% of credit received"** (value ≈2.3x credit).
+   - After the fix, model win-rate accuracy against the same 24 real ORB-60 dates rose from ~30–46% to **70.8%** (real: 87.5%) — a much more credible residual gap, attributable to the disclosed ~18% pricing noise rather than a logic error.
+
+6. **Swept strike placement, width, and 9 exit-rule variants across the full 385-event history** (`run_orb60_config_grid.py`, `run_orb60_full_grid.py`, `run_orb60_stdev_grid.py`, `orb60_investigation.py`)
+   - Strike placement tested: current live style (opposite ORB boundary), fixed point distances (15/25/40pt from breakout price), and volatility-scaled distances (0.4–1.0 standard deviations of expected move).
+   - **Key methodology finding**: median/win-rate alone hides fat-tail risk. Some "no-stop" configs looked best by median/win-rate but had deeply negative total P&L and near-max-loss worst trades — the classic uncapped-0DTE-credit-spread "steamroller" pattern. Fixed by always reporting median, mean, total, win rate, worst trade, and %-of-trades-losing->$200 together.
+   - **Strike-distance finding**: closer strikes (whether measured in fixed points or standard deviations) consistently raise win rate and credit collected, but also consistently raise tail risk — a real, consistent market property, not a modeling artifact.
+
+7. **Produced the final recommendation**: `bots/ORB-60/ORB60_CONFIG_RECOMMENDATION_20260728.md`
+   - 4 shortlisted configs (Conservative / Balanced / Growth / Aggressive) spanning the risk spectrum.
+   - **Consistent HMM/Net-GEX/VIX "when to run" pattern held independently across all 4 configs**: favor Positive Weakening HMM + positive Net GEX + VIX 15–18; avoid Negative Volatile HMM and VIX 18–22 (the VIX 18–22 finding independently matches the live-trade ORB-60 report — a good cross-validation between two different methods).
+   - Explicit discard list included (130%-stop + tight-strike combos; the tested stdev multiples, none of which beat the fixed-40pt candidate; tight-strike-no-stop at $5 width).
+
+### Pending Items
+
+1. Test 1.2–1.3 standard-deviation strike multiples to directly bridge the gap against the fixed-40pt "Balanced" candidate (flagged as a possible refinement, not yet run).
+2. Extend the backtest engine to 15-minute and 30-minute breakout durations (this pass covered 60-minute only).
+3. Cross-validate the breakout detector against the other 60-min-family bots' entries (only checked against ORB-60 so far).
+4. Begin the forward paper-trading trial for the 4 shortlisted configs, then re-evaluate against this report's predictions.
+5. `gex.db` remains staged/tracked in git — still unconfirmed whether this is intentional (carried over from the prior pending item).
+
 ## 2026-07-27
 
 ### Active Work

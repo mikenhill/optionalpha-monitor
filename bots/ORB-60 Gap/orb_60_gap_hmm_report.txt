@@ -1,0 +1,74 @@
+Report generated: 2026-07-28T13:20:33
+Bot folder: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60 Gap
+Position log: ORB-60 Gap - positions.csv
+Config file(s): ['ORB-60_Call_Spread_-_high_low_price_v29 (1).csv', 'ORB-60_Put_Spread_-_high_low_price_v35.csv']
+
+Trades analyzed: 4
+HMM match coverage: 4/4 (100%)
+Net GEX match coverage: 4/4 (100%)
+VIX match coverage: 4/4 (100%)
+Trades with a cross-bot overlap flag: 4/4
+
+========================================================================================================================
+ORB-60 Gap: trades with HMM + direct Net GEX + VIX at entry
+========================================================================================================================
+Date         Time     Type                    P/L  Return%  HMM ntime HMM Regime                Net GEX    Pct Condition         VIX Overlap 
+2026-07-24   10:50:03 shortcallspread        -410  -136.7%       1030 Negative Trending         -11.41B   15.0 Negative GEX    18.74 YES     
+2026-07-23   10:55:03 shortcallspread          35    41.2%       1030 Negative Volatile         -14.75B    8.6 Negative GEX    19.44 YES     
+2026-07-21   10:35:01 shortputspread           50    38.5%       1030 Negative Trending          +6.65B   63.6 Positive GEX    17.36 YES     
+2026-07-20   11:25:02 shortcallspread          35    50.0%       1100 Negative Volatile          -6.96B   29.3 Negative GEX    17.97 YES     
+
+========================================================================================================================
+Performance by HMM regime at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Negative Trending           2         -360       -180      50.0%
+Negative Volatile           2           70         35     100.0%
+
+========================================================================================================================
+Performance by direct Net GEX sign at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Positive GEX                1           50         50     100.0%
+Negative GEX                3         -340       -113      66.7%
+
+========================================================================================================================
+Performance by Net GEX percentile bucket at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+0-25                        2         -375       -188      50.0%
+25-50                       1           35         35     100.0%
+50-75                       1           50         50     100.0%
+
+========================================================================================================================
+Performance by VIX at entry (generic buckets - not yet tuned for this bot)
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+15-18                       2           85         42     100.0%
+18-20                       2         -375       -188      50.0%
+
+Total P/L: $-290
+
+========================================================================================================================
+Filter simulations: HMM regimes
+========================================================================================================================
+Skip Negative Trending    -> kept  2 trades, P/L $     70  (skipped $   -360)
+Skip Negative Volatile    -> kept  2 trades, P/L $   -360  (skipped $     70)
+
+========================================================================================================================
+Filter simulations: direct Net GEX condition
+========================================================================================================================
+Trade only Positive GEX   ->  1 trades, P/L $     50
+Trade only Negative GEX   ->  3 trades, P/L $   -340
+
+========================================================================================================================
+Cross-bot overlap detail (same date, entry within 10 min, shared strike with a DIFFERENT bot folder)
+========================================================================================================================
+2026-07-24 10:50:03: ORB-60 entered 10:50:03 (±0 min), shared strike(s) [7425.0, 7435.0]; ORB-60-Alexis-10 Wide entered 10:47:02 (±3 min), shared strike(s) [7425.0, 7435.0]; ORB-60.5-Kirk entered 10:47:02 (±3 min), shared strike(s) [7425.0]
+2026-07-23 10:55:03: ORB-15 entered 10:55:03 (±0 min), shared strike(s) [7455.0, 7465.0]; ORB-30 entered 10:55:03 (±0 min), shared strike(s) [7455.0, 7465.0]; ORB-30.5-Kirk entered 10:52:00 (±3 min), shared strike(s) [7455.0]; ORB-60 entered 10:55:03 (±0 min), shared strike(s) [7455.0, 7465.0]; ORB-60.5-Kirk entered 10:52:02 (±3 min), shared strike(s) [7455.0]
+2026-07-21 10:35:01: ORB-30 entered 10:30:01 (±5 min), shared strike(s) [7455.0, 7465.0]; ORB-60 entered 10:35:01 (±0 min), shared strike(s) [7455.0, 7465.0]; ORB-60-Alexis-10 Wide entered 10:31:01 (±4 min), shared strike(s) [7455.0, 7465.0]
+2026-07-20 11:25:02: ORB-60 entered 11:25:02 (±0 min), shared strike(s) [7515.0, 7525.0]; ORB-60-Alexis-10 Wide entered 11:23:02 (±2 min), shared strike(s) [7515.0, 7525.0]
+
+NOTE: overlapping trades are not independent observations. Any cross-bot comparison or pooled statistic must account for this, since these bots may be trading the same underlying signal with slightly different configuration.
+
+Enriched CSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60 Gap\orb_60_gap_hmm_enriched.csv

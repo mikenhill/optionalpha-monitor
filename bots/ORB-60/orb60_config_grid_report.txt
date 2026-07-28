@@ -1,0 +1,34 @@
+Report generated: 2026-07-28T14:11:03
+SPX trading days available: 391 (20250102 - 20260727)
+Clean 60-min breakout events detected: 385 (98% of trading days)
+
+Skipped (no VIX at entry): 246
+Skipped (no invertible entry IV): 0
+Total (config x event) rows produced: 2502
+
+Full results CSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60\orb60_config_grid_results.csv
+
+========================================================================================================================
+Ranked summary by config (width x exit rule) - full metrics, sorted by median PnL
+========================================================================================================================
+Width ExitRule           N  MedianPnL    MeanPnL   TotalPnL  WinRate     Worst  %Loss>200
+   10 PT75_noStop      139      75.06     -20.51   -2850.89    89.9%   -975.55       9.4%
+   10 EOD_noStop       139      70.39     -17.49   -2430.90    86.3%   -975.55      12.9%
+   10 PT50_noStop      139      52.69     -13.95   -1938.99    92.1%   -975.55       7.2%
+   10 PT75_stop150     139      50.93      -1.22    -169.11    68.3%   -479.77       8.6%
+   10 PT50_stop150     139      50.40      -5.93    -824.71    69.8%   -479.77       7.2%
+   10 PT50_stop130     139      47.54      -8.93   -1240.68    66.9%   -453.18       6.5%
+   10 PT75_stop130     139      46.58      -4.59    -637.68    65.5%   -453.18       7.9%
+    5 PT50_noStop      139      44.32     -10.37   -1441.98    88.5%   -486.28      10.8%
+   10 EOD_stop150      139      43.23       6.60     916.99    64.7%   -595.98      12.2%
+    5 PT75_noStop      139      43.17      -6.09    -846.61    87.8%   -486.28      11.5%
+    5 EOD_noStop       139      40.76      -7.44   -1034.07    86.3%   -486.28      12.9%
+   10 EOD_stop130      139      36.38       5.01     696.91    61.9%   -453.18      11.5%
+    5 PT50_stop150     139      29.11       3.26     453.68    69.1%   -227.26       3.6%
+    5 PT75_stop150     139      29.02       8.92    1239.20    68.3%   -227.26       3.6%
+    5 EOD_stop150      139      27.62       9.76    1356.40    66.9%   -227.26       5.0%
+    5 PT50_stop130     139      24.79      -0.81    -112.92    63.3%   -226.55       2.2%
+    5 PT75_stop130     139      24.39       4.80     667.34    62.6%   -226.55       2.2%
+    5 EOD_stop130      139      22.23       4.99     693.76    61.2%   -226.55       3.6%
+
+CAVEAT: pricing uses the calibrated Black-Scholes/VIX-scaled model (median entry-IV/VIX bias ~1.0, but ~18% median exit-price error observed in validation). Treat 'better' only when the median-PnL gap between configs clearly exceeds this noise level. Use this ranking to narrow candidates, not as exact dollar forecasts.

@@ -1,0 +1,61 @@
+Report generated: 2026-07-28T14:29:03
+Clean 60-min breakout events detected: 385 of 391 trading days
+
+Median 1-sigma expected move (60-min breakout entries, to close): 31.5 pts
+
+Total (config x event) rows produced: 12510
+
+Full results CSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60\orb60_stdev_grid_results.csv
+
+
+==================================================================================================================================
+Sorted by TOTAL P&L - top 20
+==================================================================================================================================
+StrikeCfg    Width ExitRule          N   Median     Mean     Total  WinRate    Worst  %Loss>200
+stdev_0.4       10 EOD_noStop      139   283.13    19.74   2743.47    71.9%  -736.15      25.9%
+stdev_0.4        5 EOD_noStop      139   156.35    13.90   1932.69    69.8%  -348.70      25.9%
+stdev_0.4       10 EOD_stop130     139   277.30    12.89   1791.91    61.9%  -538.22      38.1%
+stdev_0.6       10 EOD_noStop      139   220.84     9.13   1269.03    76.3%  -796.81      20.9%
+stdev_0.8       10 EOD_noStop      139   167.76     5.98    831.13    81.3%  -848.18      18.0%
+stdev_0.6        5 EOD_noStop      139   123.25     5.48    761.04    74.8%  -381.66      23.0%
+stdev_0.4        5 EOD_stop130     139   155.01     3.99    554.52    60.4%  -344.87      37.4%
+stdev_0.8        5 EOD_noStop      139    94.32     3.21    446.72    81.3%  -410.18      18.0%
+stdev_0.6        5 EOD_stop150     139   122.50     2.23    310.57    64.0%  -303.54      24.5%
+stdev_0.6        5 EOD_stop130     139   121.91     2.18    303.71    60.4%  -251.98       7.9%
+stdev_0.4        5 PT75_noStop     139    81.95     1.62    225.74    79.1%  -348.70      19.4%
+stdev_1.0        5 PT75_noStop     139    69.91     0.96    133.57    85.6%  -434.01      13.7%
+stdev_1.0        5 EOD_noStop      139    69.91     0.96    133.57    85.6%  -434.01      13.7%
+stdev_0.6        5 PT75_noStop     139    78.60     0.35     48.16    81.3%  -381.66      18.7%
+stdev_0.4       10 EOD_stop150     139   278.23    -0.04     -5.75    63.3%  -705.45      36.7%
+orb_boundary     5 PT75_stop150    139    22.42    -0.17    -23.05    59.0%  -258.39       4.3%
+orb_boundary     5 EOD_stop150     139    21.67    -0.19    -26.54    57.6%  -258.39       5.8%
+stdev_0.8        5 EOD_stop150     139    93.40    -0.78   -108.98    63.3%  -251.44       5.8%
+stdev_0.8        5 PT75_noStop     139    77.95    -1.03   -143.11    82.7%  -410.18      16.5%
+orb_boundary     5 PT75_stop130    139    21.58    -1.52   -211.19    56.8%  -223.29       2.2%
+
+==================================================================================================================================
+Sorted by WORST TRADE (tail-risk safest first) - top 20
+==================================================================================================================================
+StrikeCfg    Width ExitRule          N   Median     Mean     Total  WinRate    Worst  %Loss>200
+stdev_1.0        5 PT50_stop130    139    50.95   -10.06  -1397.96    61.9%  -208.62       0.7%
+stdev_1.0        5 PT50_stop150    139    51.12   -10.15  -1410.41    64.7%  -208.62       0.7%
+orb_boundary     5 PT75_stop130    139    21.58    -1.52   -211.19    56.8%  -223.29       2.2%
+orb_boundary     5 PT50_stop130    139    21.67    -6.77   -941.67    57.6%  -223.29       2.2%
+stdev_0.8        5 PT50_stop150    139    52.54    -7.37  -1024.90    70.5%  -227.89       4.3%
+stdev_0.8        5 PT50_stop130    139    52.09    -9.10  -1265.51    67.6%  -227.89       2.9%
+orb_boundary     5 EOD_stop130     139    20.07    -2.05   -285.08    55.4%  -241.13       3.6%
+stdev_0.8        5 EOD_stop150     139    93.40    -0.78   -108.98    63.3%  -251.44       5.8%
+stdev_0.8        5 EOD_stop130     139    92.90    -2.39   -332.52    60.4%  -251.44       3.6%
+stdev_0.8        5 PT75_stop150    139    76.41    -3.34   -464.34    66.2%  -251.44       5.8%
+stdev_0.8        5 PT75_stop130    139    75.83    -4.76   -661.17    63.3%  -251.44       3.6%
+stdev_0.6        5 EOD_stop130     139   121.91     2.18    303.71    60.4%  -251.98       7.9%
+stdev_0.6        5 PT75_stop130    139    76.98    -8.34  -1158.91    66.2%  -251.98       7.2%
+stdev_0.6        5 PT50_stop130    139    53.26   -13.66  -1899.19    69.8%  -251.98       6.5%
+stdev_0.4        5 PT50_stop130    139    55.16    -9.07  -1260.94    74.8%  -257.47      23.7%
+orb_boundary     5 PT75_stop150    139    22.42    -0.17    -23.05    59.0%  -258.39       4.3%
+orb_boundary     5 EOD_stop150     139    21.67    -0.19    -26.54    57.6%  -258.39       5.8%
+orb_boundary     5 PT50_stop150    139    24.39    -5.63   -781.90    59.7%  -258.39       4.3%
+stdev_0.4        5 PT75_stop130    139    79.87    -4.68   -650.38    70.5%  -265.45      28.1%
+stdev_0.6        5 PT75_stop150    139    77.57    -7.05   -980.16    69.8%  -291.72      20.9%
+
+CAVEAT: Black-Scholes/VIX-scaled model, calibrated median entry-IV/VIX bias ~1.0, ~18% median exit-price error, verified stop-loss convention (loss = X% of credit). stdev_X means the short strike is X standard deviations (expected move to close) from the breakout price - this distance varies day to day with that day's own volatility, unlike a fixed point distance. Use TOTAL and WORST together with median/win-rate.

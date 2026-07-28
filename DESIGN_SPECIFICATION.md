@@ -954,6 +954,24 @@ optionalpha-monitor/
 
 ## 11. Version History
 
+**2026-07-28 (Objective 2 - synthetic ORB-60 backtest):**
+- Added `options_pricing.py` (Black-Scholes multi-leg spread pricing + implied-vol inversion) and `calibrate_options_model.py`, since Option Alpha's position-log exports contain no intraday premium history. Calibrated against 199 real trades across all 8 bot folders: median entry-IV/VIX bias ~1.0, ~18% median exit-price error - report at `bots/OPTIONS_MODEL_CALIBRATION_REPORT.txt`. This precision caveat must be disclosed on any report using the pricing model.
+- Added `orb_backtest_engine.py`: a duration-parameterized synthetic ORB breakout detector (validated 100% direction match against ORB-60's 24 real trades) plus an entry/exit simulation engine supporting `orb_boundary`, `fixed_distance`, and `stdev_distance` strike-placement modes.
+- **Fixed a stop-loss convention bug**: "X% stop loss" must be interpreted as "loss = X% of credit received" (value grows to `credit * (1 + X)`), not "value reaches `credit * X`" - confirmed against real ORB-60 stop-outs (ratios 2.37-2.46x for its "130%" stops). This is the correct convention for any future strategy simulation work in this codebase.
+- Added `run_orb60_config_grid.py`, `run_orb60_full_grid.py`, `run_orb60_stdev_grid.py`, `orb60_investigation.py`, `orb60_shortlist_hmm_overlay.py`: swept strike placement x width x 9 exit-rule variants across 385 historical 60-min breakout days. Established that median/win-rate alone can hide fat-tail risk for uncapped (no-stop) 0DTE credit spreads; report median, mean, total, win rate, worst trade, and %-losses->$200 together.
+- Added `bots/ORB-60/ORB60_CONFIG_RECOMMENDATION_20260728.md`: 4 shortlisted configs with a consistent HMM/Net-GEX/VIX "when to run" rule (validated independently across all 4) and an explicit discard list, for a forward paper-trading trial.
+- Generalized bot-position-log tooling: added `bot_analysis_common.py` (shared DB lookups, auto-detected position-log/config files, cross-bot overlap detection) and `analyze_bot_hmm.py` (bot-agnostic enrichment for any `bots/<name>/` folder). Fixed a Google-Drive-sync-related non-determinism/`OSError` in report writing (buffer full output, write once, with retry) - applied to all three enrichment scripts.
+- Confirmed most bot folders trade the same underlying ORB-15/30/60 signal through different configs (26-100% trade overlap per bot) - pooling trades across bots as independent samples is invalid without accounting for this.
+- Restructured `bots/ORB-60/v33/*` to `bots/ORB-60/*`; moved `spx-5min.csv`/`vix-5min.csv` to `bots/`; moved dated analysis reports into their bot subfolders.
+
+**2026-07-28 (Objective 1):**
+- `analyze_orb60_hmm.py` and `analyze_bocca_hmm.py` now tee their full console output (HMM/Net GEX/VIX performance tables and all filter simulations) to a persisted companion file — `bots/ORB-60/v33/orb60_hmm_report.txt` and `bots/Bocca/bocca_hmm_report.txt` — in addition to printing to the terminal, so filter-simulation results are no longer terminal-only.
+- Added `bots/BOT_POSITION_LOG_ANALYSIS_GUIDE.md`: the single-source, 7-step workflow (update SPX/VIX → load historical GEX → check HMM label coverage → confirm position-log cut-off → run enrichment scripts → gather report inputs → generate the Markdown report).
+- Added `bots/analysis_orb60_20260728.md` (supersedes `bots/analysis_orb60.md`, 2026-07-17) and `bots/Bocca gap/analysis_bocca_gap_20260728.md` (supersedes `bots/Bocca gap/analysis_bocca_gap.md`, 2026-07-26), both generated via `bots/BOT_ANALYSIS_REPORT_PROMPT.md`.
+- Confirmed `/api/market-data/load-csv` performs a **date-level replace** (delete-then-insert for every ET date present in the uploaded file), not an append-only insert — safe to re-upload overlapping days for a routine SPX/VIX refresh.
+- Resolved the ORB-60 v29/v33 "config version" open question: `ORB-60 Put Spread – high/low price` (v33, tag `test a`) and `ORB-60 Call Spread – high/low price` (v29, tag `test b`) are two permanently separate scanners, not sequential versions of one bot.
+- Confirmed data coverage prior to reporting: GEX RTH data and VIX both span 2026-01-02 → 2026-07-27 with 0 RTH snapshots missing `hmm_label`, and a single HMM model version (`hmm-v2-20260724T145111Z`) is in use throughout — no backfill or retrain was needed this session.
+
 **2026-07-27:**
 - Generalised the SPX CSV import into symbol-aware market-data endpoints: `/api/market-data/load-csv`, `/stats`, `/dates`, `/clear`, `/chart`, each taking `?symbol=SPX|VIX`. `MARKET_DATA_SYMBOLS` maps a symbol to its table and RTH policy, and `_parse_market_data_csv()` is now the single place the `mm/dd/yyyy` parse and +60 minute Central→ET correction live. `/api/magnet/load-spx-csv` retained as an alias.
 - **The `/spx` page is now the single ingestion point for all SPX and VIX 5-min data.** Everything downstream reads SQLite; no standalone loader scripts.

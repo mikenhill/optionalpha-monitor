@@ -1,0 +1,112 @@
+Report generated: 2026-07-28T14:35:50
+Clean 60-min breakout events: 385 of 391 trading days
+
+==================================================================================================================================
+CONFIG: Conservative  (strike=orb_boundary, width=$5, exit_rule={'profit_target': 75, 'stop_multiple': 1.5})
+==================================================================================================================================
+Overall                      n= 139  median=   22.42  mean=   -0.17  total=   -23.04  winrate= 59.7%  worst= -258.39  %loss>200=  4.3%
+
+By HMM regime:
+  Negative Trending          n=  68  median=   24.59  mean=   -6.10  total=  -415.08  winrate= 55.9%  worst= -258.39  %loss>200=  5.9%
+  Negative Volatile          n=  17  median=    2.29  mean=  -12.02  total=  -204.33  winrate= 52.9%  worst= -193.21  %loss>200=  0.0%
+  Positive Stable            n=   9  median=   -5.94  mean=   -8.77  total=   -78.90  winrate= 44.4%  worst= -100.57  %loss>200=  0.0%
+  Positive Weakening         n=  45  median=   38.97  mean=   15.01  total=   675.27  winrate= 71.1%  worst= -234.65  %loss>200=  4.4%
+
+By direct Net GEX sign:
+  Positive GEX               n=  77  median=   46.84  mean=    8.77  total=   675.47  winrate= 66.2%  worst= -234.65  %loss>200=  6.5%
+  Negative GEX               n=  62  median=    2.44  mean=  -11.27  total=  -698.50  winrate= 51.6%  worst= -258.39  %loss>200=  1.6%
+
+By Net GEX percentile bucket:
+  0-25                       n=  31  median=   -6.06  mean=  -19.37  total=  -600.36  winrate= 48.4%  worst= -258.39  %loss>200=  3.2%
+  25-50                      n=  34  median=   12.02  mean=    0.17  total=     5.94  winrate= 55.9%  worst= -149.59  %loss>200=  0.0%
+  50-75                      n=  36  median=   27.73  mean=    3.86  total=   139.08  winrate= 63.9%  worst= -219.58  %loss>200=  8.3%
+  75-100                     n=  38  median=   53.76  mean=   11.38  total=   432.30  winrate= 68.4%  worst= -234.65  %loss>200=  5.3%
+
+By VIX bucket at entry:
+  <15                        n=   3  median=  -44.22  mean=  -23.65  total=   -70.94  winrate= 33.3%  worst= -102.75  %loss>200=  0.0%
+  15-18                      n=  65  median=   28.19  mean=    6.87  total=   446.23  winrate= 66.2%  worst= -234.65  %loss>200=  4.6%
+  18-22                      n=  44  median=    2.44  mean=   -8.29  total=  -364.58  winrate= 54.5%  worst= -258.39  %loss>200=  6.8%
+  >=22                       n=  27  median=   18.85  mean=   -1.25  total=   -33.75  winrate= 55.6%  worst= -193.21  %loss>200=  0.0%
+
+==================================================================================================================================
+CONFIG: Balanced  (strike=fixed_distance 40pt, width=$5, exit_rule={'profit_target': None, 'stop_multiple': None})
+==================================================================================================================================
+Overall                      n= 139  median=   41.21  mean=    3.54  total=   491.88  winrate= 91.4%  worst= -459.22  %loss>200=  8.6%
+
+By HMM regime:
+  Negative Trending          n=  68  median=   44.10  mean=    2.00  total=   136.33  winrate= 89.7%  worst= -453.24  %loss>200= 10.3%
+  Negative Volatile          n=  17  median=   45.25  mean=  -57.40  total=  -975.84  winrate= 76.5%  worst= -455.20  %loss>200= 23.5%
+  Positive Stable            n=   9  median=   12.59  mean=   18.89  total=   170.05  winrate=100.0%  worst=    0.00  %loss>200=  0.0%
+  Positive Weakening         n=  45  median=   36.34  mean=   25.81  total=  1161.34  winrate= 97.8%  worst= -459.22  %loss>200=  2.2%
+
+By direct Net GEX sign:
+  Positive GEX               n=  77  median=   38.88  mean=   26.70  total=  2056.08  winrate= 97.4%  worst= -441.48  %loss>200=  2.6%
+  Negative GEX               n=  62  median=   47.50  mean=  -25.23  total= -1564.20  winrate= 83.9%  worst= -459.22  %loss>200= 16.1%
+
+By Net GEX percentile bucket:
+  0-25                       n=  31  median=   54.09  mean=  -20.18  total=  -625.69  winrate= 83.9%  worst= -455.20  %loss>200= 16.1%
+  25-50                      n=  34  median=   41.67  mean=  -24.99  total=  -849.65  winrate= 85.3%  worst= -459.22  %loss>200= 14.7%
+  50-75                      n=  36  median=   39.94  mean=   16.46  total=   592.60  winrate= 94.4%  worst= -441.48  %loss>200=  5.6%
+  75-100                     n=  38  median=   39.67  mean=   36.17  total=  1374.61  winrate=100.0%  worst=    0.00  %loss>200=  0.0%
+
+By VIX bucket at entry:
+  <15                        n=   3  median=   24.39  mean=   24.65  total=    73.96  winrate=100.0%  worst=   24.01  %loss>200=  0.0%
+  15-18                      n=  65  median=   34.85  mean=   27.67  total=  1798.27  winrate= 98.5%  worst= -459.22  %loss>200=  1.5%
+  18-22                      n=  44  median=   47.11  mean=  -17.89  total=  -787.16  winrate= 86.4%  worst= -455.20  %loss>200= 13.6%
+  >=22                       n=  27  median=   68.60  mean=  -21.97  total=  -593.19  winrate= 81.5%  worst= -433.59  %loss>200= 18.5%
+
+==================================================================================================================================
+CONFIG: Growth  (strike=fixed_distance 25pt, width=$5, exit_rule={'profit_target': 75, 'stop_multiple': None})
+==================================================================================================================================
+Overall                      n= 139  median=   75.99  mean=    2.04  total=   283.29  winrate= 84.2%  worst= -452.36  %loss>200= 15.8%
+
+By HMM regime:
+  Negative Trending          n=  68  median=   76.59  mean=    2.71  total=   183.99  winrate= 83.8%  worst= -409.56  %loss>200= 16.2%
+  Negative Volatile          n=  17  median=   77.31  mean=  -56.36  total=  -958.16  winrate= 70.6%  worst= -445.03  %loss>200= 29.4%
+  Positive Stable            n=   9  median=   15.51  mean=  -41.91  total=  -377.17  winrate= 77.8%  worst= -452.36  %loss>200= 22.2%
+  Positive Weakening         n=  45  median=   75.43  mean=   31.88  total=  1434.62  winrate= 91.1%  worst= -431.50  %loss>200=  8.9%
+
+By direct Net GEX sign:
+  Positive GEX               n=  77  median=   75.43  mean=   17.80  total=  1370.65  winrate= 88.3%  worst= -452.36  %loss>200= 11.7%
+  Negative GEX               n=  62  median=   77.73  mean=  -17.54  total= -1087.36  winrate= 79.0%  worst= -445.03  %loss>200= 21.0%
+
+By Net GEX percentile bucket:
+  0-25                       n=  31  median=   77.31  mean=   -9.30  total=  -288.31  winrate= 80.6%  worst= -431.50  %loss>200= 19.4%
+  25-50                      n=  34  median=   77.83  mean=  -17.90  total=  -608.59  winrate= 79.4%  worst= -445.03  %loss>200= 20.6%
+  50-75                      n=  36  median=   75.69  mean=   10.84  total=   390.09  winrate= 86.1%  worst= -406.16  %loss>200= 13.9%
+  75-100                     n=  38  median=   75.19  mean=   20.79  total=   790.10  winrate= 89.5%  worst= -452.36  %loss>200= 10.5%
+
+By VIX bucket at entry:
+  <15                        n=   3  median=   71.13  mean=   71.50  total=   214.50  winrate=100.0%  worst=   70.58  %loss>200=  0.0%
+  15-18                      n=  65  median=   75.16  mean=    4.48  total=   291.37  winrate= 86.2%  worst= -452.36  %loss>200= 13.8%
+  18-22                      n=  44  median=   77.92  mean=    3.86  total=   169.80  winrate= 84.1%  worst= -401.45  %loss>200= 15.9%
+  >=22                       n=  27  median=   78.06  mean=  -14.53  total=  -392.37  winrate= 77.8%  worst= -381.88  %loss>200= 22.2%
+
+==================================================================================================================================
+CONFIG: Aggressive  (strike=fixed_distance 15pt, width=$10, exit_rule={'profit_target': None, 'stop_multiple': None})
+==================================================================================================================================
+Overall                      n= 139  median=  242.72  mean=   17.53  total=  2436.40  winrate= 73.4%  worst= -827.51  %loss>200= 24.5%
+
+By HMM regime:
+  Negative Trending          n=  68  median=  250.19  mean=   10.86  total=   738.48  winrate= 72.1%  worst= -771.81  %loss>200= 26.5%
+  Negative Volatile          n=  17  median=  251.05  mean= -102.08  total= -1735.32  winrate= 58.8%  worst= -812.17  %loss>200= 41.2%
+  Positive Stable            n=   9  median=   90.63  mean=  -55.00  total=  -495.01  winrate= 77.8%  worst= -827.51  %loss>200= 22.2%
+  Positive Weakening         n=  45  median=  238.20  mean=   87.29  total=  3928.25  winrate= 80.0%  worst= -785.47  %loss>200= 15.6%
+
+By direct Net GEX sign:
+  Positive GEX               n=  77  median=  243.38  mean=   66.01  total=  5083.03  winrate= 79.2%  worst= -827.51  %loss>200= 18.2%
+  Negative GEX               n=  62  median=  239.60  mean=  -42.69  total= -2646.63  winrate= 66.1%  worst= -812.17  %loss>200= 32.3%
+
+By Net GEX percentile bucket:
+  0-25                       n=  31  median=  242.72  mean=  -70.23  total= -2177.26  winrate= 64.5%  worst= -785.47  %loss>200= 35.5%
+  25-50                      n=  34  median=  243.76  mean=    6.52  total=   221.59  winrate= 70.6%  worst= -812.17  %loss>200= 26.5%
+  50-75                      n=  36  median=  231.83  mean=   57.39  total=  2066.06  winrate= 77.8%  worst= -756.15  %loss>200= 19.4%
+  75-100                     n=  38  median=  244.07  mean=   61.21  total=  2326.02  winrate= 78.9%  worst= -827.51  %loss>200= 18.4%
+
+By VIX bucket at entry:
+  <15                        n=   3  median=  219.54  mean=  220.23  total=   660.69  winrate=100.0%  worst=  218.49  %loss>200=  0.0%
+  15-18                      n=  65  median=  235.39  mean=   43.36  total=  2818.18  winrate= 78.5%  worst= -827.51  %loss>200= 20.0%
+  18-22                      n=  44  median=  251.04  mean=  -37.53  total= -1651.49  winrate= 65.9%  worst= -741.68  %loss>200= 31.8%
+  >=22                       n=  27  median=  289.63  mean=   22.56  total=   609.02  winrate= 70.4%  worst= -756.15  %loss>200= 25.9%
+
+CAVEAT: Black-Scholes/VIX-scaled model, ~18% median exit-price error observed in calibration. HMM labels reflect the current (2026-07-24) model version applied retrospectively to all historical snapshots - a hindsight application, not what a live bot would have seen in real time on earlier dates before that model existed. Use these regime breakdowns as directional permission filters, not precise forecasts.

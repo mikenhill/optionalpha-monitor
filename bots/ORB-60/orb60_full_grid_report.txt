@@ -1,0 +1,58 @@
+Report generated: 2026-07-28T14:15:13
+Clean 60-min breakout events detected: 385 of 391 trading days
+
+Total (config x event) rows produced: 10008
+
+Full results CSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60\orb60_full_grid_results.csv
+
+==================================================================================================================================
+Full grid, sorted by TOTAL P&L (the economic bottom line, not median) - top 20
+==================================================================================================================================
+StrikeCfg      Width ExitRule          N   Median     Mean     Total  WinRate    Worst  %Loss>200
+fixed_15pt        10 EOD_noStop      139   242.72    17.53   2436.39    73.4%  -827.51      24.5%
+fixed_15pt         5 EOD_noStop      139   134.96    10.89   1513.11    73.4%  -398.63      25.9%
+fixed_15pt        10 EOD_stop130     139   222.66     4.03    559.71    59.7%  -579.85      38.1%
+fixed_40pt         5 EOD_noStop      139    41.21     3.54    491.85    90.6%  -459.22       8.6%
+fixed_25pt         5 EOD_noStop      139    88.76     3.08    428.49    80.6%  -452.36      18.7%
+fixed_40pt         5 PT75_noStop     139    41.21     2.87    398.64    90.6%  -459.22       8.6%
+fixed_25pt        10 EOD_noStop      139   157.44     2.15    298.41    80.6%  -908.32      17.3%
+fixed_25pt         5 PT75_noStop     139    75.99     2.04    283.28    83.5%  -452.36      15.8%
+fixed_15pt         5 PT75_noStop     139    80.79     2.00    278.29    80.6%  -398.63      19.4%
+fixed_15pt         5 EOD_stop130     139   126.18     1.93    268.03    59.7%  -285.38      23.0%
+fixed_15pt         5 EOD_stop150     139   129.87     1.33    184.58    62.6%  -344.24      30.2%
+orb_boundary       5 PT75_stop150    139    22.42    -0.17    -23.05    59.0%  -258.39       4.3%
+orb_boundary       5 EOD_stop150     139    21.67    -0.19    -26.54    57.6%  -258.39       5.8%
+fixed_25pt         5 EOD_stop130     139    77.71    -0.66    -92.29    59.7%  -241.87       5.0%
+fixed_40pt         5 PT50_noStop     139    41.21    -0.98   -135.84    90.6%  -459.22       8.6%
+fixed_40pt        10 PT50_noStop     139    52.46    -1.20   -167.31    93.5%  -929.40       5.8%
+fixed_25pt         5 PT75_stop130    139    75.16    -1.25   -173.39    64.0%  -241.48       3.6%
+orb_boundary       5 PT75_stop130    139    21.58    -1.52   -211.19    56.8%  -223.29       2.2%
+orb_boundary       5 EOD_stop130     139    20.07    -2.05   -285.08    55.4%  -241.13       3.6%
+fixed_25pt         5 EOD_stop150     139    78.69    -2.23   -310.01    61.9%  -301.92      11.5%
+
+==================================================================================================================================
+Full grid, sorted by WORST TRADE (tail-risk safest first) - top 20
+==================================================================================================================================
+StrikeCfg      Width ExitRule          N   Median     Mean     Total  WinRate    Worst  %Loss>200
+orb_boundary       5 PT75_stop130    139    21.58    -1.52   -211.19    56.8%  -223.29       2.2%
+orb_boundary       5 PT50_stop130    139    21.67    -6.77   -941.67    57.6%  -223.29       2.2%
+fixed_40pt         5 EOD_stop130     139    22.09    -7.06   -981.24    55.4%  -230.09       1.4%
+fixed_40pt         5 PT75_stop130    139    22.09    -7.73  -1073.86    55.4%  -230.09       1.4%
+fixed_40pt         5 EOD_stop150     139    27.02    -8.22  -1142.35    59.0%  -230.09       1.4%
+fixed_40pt         5 PT50_stop130    139    23.65    -8.48  -1178.38    56.8%  -230.09       1.4%
+fixed_40pt         5 PT75_stop150    139    27.02    -8.88  -1234.97    59.0%  -230.09       1.4%
+fixed_40pt         5 PT50_stop150    139    29.16    -9.56  -1328.17    60.4%  -230.09       1.4%
+orb_boundary       5 EOD_stop130     139    20.07    -2.05   -285.08    55.4%  -241.13       3.6%
+fixed_25pt         5 PT75_stop130    139    75.16    -1.25   -173.39    64.0%  -241.48       3.6%
+fixed_25pt         5 PT50_stop130    139    51.88    -7.47  -1038.90    66.9%  -241.48       3.6%
+fixed_25pt         5 EOD_stop130     139    77.71    -0.66    -92.29    59.7%  -241.87       5.0%
+orb_boundary       5 PT75_stop150    139    22.42    -0.17    -23.05    59.0%  -258.39       4.3%
+orb_boundary       5 EOD_stop150     139    21.67    -0.19    -26.54    57.6%  -258.39       5.8%
+orb_boundary       5 PT50_stop150    139    24.39    -5.63   -781.90    59.7%  -258.39       4.3%
+fixed_15pt         5 EOD_stop130     139   126.18     1.93    268.03    59.7%  -285.38      23.0%
+fixed_15pt         5 PT75_stop130    139    78.75   -10.19  -1416.64    66.9%  -285.38      17.3%
+fixed_15pt         5 PT50_stop130    139    54.93   -14.88  -2068.22    71.2%  -285.38      15.1%
+fixed_15pt         5 PT50_stop150    139    55.68    -8.05  -1119.61    75.5%  -298.65      19.4%
+fixed_25pt         5 EOD_stop150     139    78.69    -2.23   -310.01    61.9%  -301.92      11.5%
+
+CAVEAT: Black-Scholes/VIX-scaled model, calibrated median entry-IV/VIX bias ~1.0, ~18% median exit-price error, verified stop-loss convention (loss = X% of credit). Use TOTAL and WORST together with median/win-rate - no single column tells the full story.

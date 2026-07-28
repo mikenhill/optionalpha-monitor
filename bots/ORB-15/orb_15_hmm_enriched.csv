@@ -1,0 +1,40 @@
+date,entry_time,type,description,pnl,returnPct,hmm_ntime,hmm_label,net_gex_b,net_gex_pct,net_gex_sign,vix,underlyingOpen,underlyingClose,cross_bot_overlap
+2026-07-27,09:45:04,shortcallspread,"-7,485 call, +7,495 call",65.0,0.333333,1128,Positive Stable,0.55,100.0,Positive GEX,17.58,7460.41,7455.57,
+2026-07-24,09:50:01,shortputspread,"-7,405 put, +7,395 put",55.0,0.229167,936,Negative Trending,-9.62,100.0,Negative GEX,18.74,7421.86,7427.56,
+2026-07-23,10:55:03,shortcallspread,"-7,455 call, +7,465 call",35.0,0.411765,1030,Negative Volatile,-14.75,8.6,Negative GEX,19.44,7405.22,7393.8,"ORB-30 entered 10:55:03 (±0 min), shared strike(s) [7455.0, 7465.0]; ORB-30.5-Kirk entered 10:52:00 (±3 min), shared strike(s) [7455.0]; ORB-60 entered 10:55:03 (±0 min), shared strike(s) [7455.0, 7465.0]; ORB-60 Gap entered 10:55:03 (±0 min), shared strike(s) [7455.0, 7465.0]; ORB-60.5-Kirk entered 10:52:02 (±3 min), shared strike(s) [7455.0]"
+2026-07-22,09:50:01,shortputspread,"-7,485 put, +7,475 put",65.0,0.309524,935,Negative Trending,0.42,42.9,Positive GEX,17.08,7502.83,7509.76,
+2026-07-21,09:50:03,shortcallspread,"-7,495 call, +7,505 call",50.0,0.188679,935,Negative Trending,2.6,52.1,Positive GEX,17.93,7475.12,7471.0,
+2026-07-20,09:55:02,shortcallspread,"-7,515 call, +7,525 call",55.0,0.255814,935,Negative Trending,3.23,55.0,Positive GEX,18.08,7490.3,7484.17,"ORB-30 entered 10:05:02 (±10 min), shared strike(s) [7515.0, 7525.0]; ORB-30.5-Kirk entered 10:01:00 (±6 min), shared strike(s) [7515.0]"
+2026-07-17,09:50:00,shortputspread,"-7,430 put, +7,420 put",55.0,0.229167,935,Positive Stable,-32.63,0.7,Negative GEX,19.01,7454.91,7465.63,
+2026-07-16,09:50:02,shortcallspread,"-7,565 call, +7,575 call",-255.0,-1.378378,935,Negative Trending,-3.84,30.0,Negative GEX,16.4,7534.46,7561.62,
+2026-07-15,09:45:05,shortcallspread,"-7,585 call, +7,595 call",70.0,0.259259,935,Negative Trending,12.71,79.3,Positive GEX,16.12,7568.99,7562.77,
+2026-07-13,09:55:02,shortcallspread,"-7,570 call, +7,580 call",115.0,0.489362,935,Negative Trending,3.2,53.6,Positive GEX,16.25,7551.27,7535.21,
+2026-07-10,10:05:00,shortputspread,"-7,540 put, +7,530 put",-295.0,-1.594595,1000,Positive Weakening,25.06,92.1,Positive GEX,15.49,7557.6,7530.6,"ORB-30 entered 10:05:00 (±0 min), shared strike(s) [7530.0, 7540.0]; ORB-30.5-Kirk entered 10:03:02 (±2 min), shared strike(s) [7540.0]"
+2026-07-09,09:50:01,shortputspread,"-7,480 put, +7,470 put",60.0,0.315789,935,Negative Trending,4.26,59.3,Positive GEX,16.55,7507.7,7517.52,
+2026-07-08,10:40:03,shortcallspread,"-7,480 call, +7,490 call",70.0,0.368421,1030,Negative Trending,-12.65,12.1,Negative GEX,17.84,7448.04,7439.44,"ORB-30 entered 10:40:03 (±0 min), shared strike(s) [7480.0, 7490.0]; ORB-30.5-Kirk entered 10:37:01 (±3 min), shared strike(s) [7480.0]; ORB-60 entered 10:40:03 (±0 min), shared strike(s) [7480.0, 7490.0]; ORB-60-Alexis-10 Wide entered 10:36:02 (±4 min), shared strike(s) [7480.0, 7490.0]; ORB-60.5-Kirk entered 10:36:02 (±4 min), shared strike(s) [7480.0]"
+2026-07-07,09:55:03,shortcallspread,"-7,540 call, +7,550 call",50.0,0.243902,938,Negative Trending,1.19,100.0,Positive GEX,16.06,7515.71,7509.41,
+2026-07-06,10:20:00,shortputspread,"-7,500 put, +7,490 put",50.0,0.322581,1018,Negative Trending,17.12,100.0,Positive GEX,16.17,7519.65,7526.3,"ORB-30 entered 10:20:00 (±0 min), shared strike(s) [7490.0, 7500.0]; ORB-30.5-Kirk entered 10:19:01 (±1 min), shared strike(s) [7500.0]"
+2026-07-01,10:00:02,shortputspread,"-7,445 put, +7,435 put",50.0,0.384615,1000,Negative Trending,3.12,54.3,Positive GEX,16.59,7480.88,7489.25,"ORB-30 entered 10:05:01 (±5 min), shared strike(s) [7435.0, 7445.0]; ORB-30.5-Kirk entered 10:00:08 (±0 min), shared strike(s) [7445.0]"
+2026-06-30,09:50:00,shortputspread,"-7,435 put, +7,425 put",80.0,0.271186,950,Negative Trending,15.41,100.0,Positive GEX,17.49,7448.83,7457.69,
+2026-06-29,09:50:01,shortputspread,"-7,380 put, +7,370 put",-185.0,-1.37037,935,Negative Trending,3.65,57.1,Positive GEX,18.06,7417.72,7392.22,
+2026-06-26,09:50:01,shortputspread,"-7,290 put, +7,280 put",90.0,0.327273,935,Negative Trending,-15.06,7.1,Negative GEX,20.21,7314.7,7334.46,
+2026-06-25,09:50:02,shortcallspread,"-7,420 call, +7,430 call",55.0,0.392857,935,Negative Trending,0.98,45.7,Positive GEX,19.31,7356.16,7334.92,
+2026-06-24,09:55:01,shortputspread,"-7,370 put, +7,360 put",65.0,0.295455,935,Negative Trending,-2.78,33.6,Negative GEX,18.81,7401.21,7404.3,
+2026-06-23,09:50:01,shortputspread,"-7,345 put, +7,335 put",55.0,0.333333,935,Negative Trending,-20.43,2.9,Negative GEX,19.69,7391.46,7402.99,
+2026-06-22,10:00:02,shortputspread,"-7,495 put, +7,485 put",-130.0,-1.3,1000,Negative Trending,5.01,64.3,Positive GEX,16.51,7528.64,7510.64,"ORB-30 entered 10:05:01 (±5 min), shared strike(s) [7485.0, 7495.0]; ORB-30.5-Kirk entered 10:00:06 (±0 min), shared strike(s) [7495.0]"
+2026-06-18,09:50:03,shortcallspread,"-7,510 call, +7,520 call",55.0,0.2,935,Negative Trending,1.63,48.6,Positive GEX,17.22,7480.89,7476.27,
+2026-06-16,09:50:00,shortputspread,"-7,545 put, +7,535 put",-285.0,-1.425,935,Negative Trending,7.52,66.4,Positive GEX,15.97,7561.54,7536.35,
+2026-06-15,09:50:00,shortputspread,"-7,515 put, +7,505 put",45.0,0.409091,935,Negative Trending,19.3,89.3,Positive GEX,16.34,7550.11,7554.03,
+2026-06-12,09:50:01,shortcallspread,"-7,420 call, +7,430 call",-315.0,-1.340426,935,Negative Trending,3.62,56.4,Positive GEX,19.79,7368.15,7429.9,
+2026-06-11,09:50:01,shortputspread,"-7,275 put, +7,265 put",75.0,0.234375,935,Negative Trending,-7.76,19.3,Negative GEX,21.1,7299.46,7313.82,
+2026-06-09,09:50:01,shortputspread,"-7,435 put, +7,425 put",-125.0,-1.315789,935,Negative Trending,1.12,46.4,Positive GEX,17.62,7481.09,7457.34,
+2026-06-08,10:00:07,shortcallspread,"-7,460 call, +7,470 call",65.0,0.276596,1000,Negative Trending,-13.48,9.3,Negative GEX,19.04,7421.19,7435.51,"ORB-30 entered 10:00:07 (±0 min), shared strike(s) [7460.0, 7470.0]"
+2026-06-04,10:00:03,shortputspread,"-7,515 put, +7,505 put",55.0,0.407407,1000,Negative Trending,-13.27,10.7,Negative GEX,15.9,7545.73,7555.34,
+2026-06-03,10:00:03,shortcallspread,"-7,610 call, +7,620 call",55.0,0.458333,1000,Negative Trending,-11.34,13.6,Negative GEX,16.39,7573.88,7577.3,
+2026-06-02,10:15:05,shortputspread,"-7,580 put, +7,570 put",50.0,0.322581,1000,Negative Trending,0.61,44.3,Positive GEX,15.99,7598.74,7604.66,"ORB-30 entered 10:10:05 (±5 min), shared strike(s) [7570.0, 7580.0]"
+2026-06-01,10:00:01,shortputspread,"-7,560 put, +7,550 put",65.0,0.25,1000,Negative Trending,8.42,70.7,Positive GEX,16.18,7572.26,7579.03,
+2026-05-29,09:45:03,shortputspread,"-7,570 put, +7,560 put",50.0,0.263158,935,Negative Trending,33.71,98.6,Positive GEX,15.69,7593.62,7597.03,
+2026-05-27,10:30:02,shortputspread,"-7,505 put, +7,495 put",70.0,0.254545,1030,Negative Trending,6.24,62.1,Positive GEX,17.02,7517.11,7522.81,
+2026-05-26,09:50:00,shortputspread,"-7,505 put, +7,495 put",50.0,0.263158,935,Negative Trending,15.04,84.3,Positive GEX,16.75,7527.72,7530.68,
+2026-05-22,10:25:01,shortcallspread,"-7,500 call, +7,510 call",-140.0,-0.777778,1000,Negative Trending,28.94,95.7,Positive GEX,16.86,7466.95,7488.24,"ORB-30 entered 10:25:01 (±0 min), shared strike(s) [7500.0, 7510.0]"
+2026-05-20,09:50:02,shortputspread,"-7,360 put, +7,350 put",-150.0,-0.566038,935,Negative Trending,0.94,45.0,Positive GEX,17.76,7379.67,7360.47,

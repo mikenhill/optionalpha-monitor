@@ -1,16 +1,20 @@
 # ORB-60 Bot Analysis (HMM + Net GEX + VIX Overlay)
 
 **Date:** 2026-07-28
-**Status:** Current — **supersedes** `bots/analysis_orb60.md` (2026-07-17) for HMM-regime and VIX conclusions. The 2026-07-17 report's structural (gap/ORB-range/breach) findings for trades through 2026-07-16 remain valid and are carried forward; this report extends the trade log through 2026-07-24 and replaces the old `Calm/Normal/Volatile/Crisis` HMM labeling with the application's current 4-regime labels.
+**Status:** Current — **supersedes `bots/analysis_orb60_20260724.md` (dated 2026-07-26)**, which itself superseded `bots/analysis_orb60.md` (2026-07-17). **Correction:** an earlier version of this report incorrectly named `analysis_orb60.md` as the direct predecessor; `analysis_orb60_20260724.md` was missed during the original file search and is the actual most recent prior report. The trade-level HMM/Net-GEX numbers in both reports agree exactly (same 24 trades, same model version), so there is no factual conflict — but see "Divergence from prior report" below for a difference in recommendation posture that has not yet been resolved.
 **Sources:**
-- Position log: `bots/ORB-60/v33/ORB-60-Positions.csv`
-- Bot configuration: `bots/ORB-60_Put_Spread_-_high_low_price_v33.csv`, `bots/ORB-60_Call_Spread_-_high_low_price_v29 (1).csv`
+- Position log: `bots/ORB-60/ORB-60-Positions.csv`
+- Bot configuration: `bots/ORB-60/ORB-60_Put_Spread_-_high_low_price_v33.csv`, `bots/ORB-60/ORB-60_Call_Spread_-_high_low_price_v29 (1).csv`
 - GEX/HMM database: `gex.db` → `gex_strike_window`, `percentile_history`
 - VIX data: `gex.db` → `vix_5min`
 - SPX price data: `gex.db` → `spx_ohlc_5min` (true 5-minute intraday bars, ET after the application's +60-minute Central→ET import correction)
 - Analysis script: `analyze_orb60_hmm.py`
-- Enriched output: `bots/ORB-60/v33/orb60_hmm_enriched.csv`
-- Prior report: `bots/analysis_orb60.md` (2026-07-17)
+- Enriched output: `bots/ORB-60/orb60_hmm_enriched.csv`
+- Prior reports: `bots/analysis_orb60_20260724.md` (2026-07-26), `bots/analysis_orb60.md` (2026-07-17)
+
+### Divergence from prior report — unresolved, needs a decision
+
+`analysis_orb60_20260724.md` recommends a **hard rule**: disable both scanners outright whenever the HMM regime is Negative Trending, based on the same 12-trade/4-loss subgroup used in this report. This report instead treats that finding as a **manual-review flag**, not a hard gate, citing the small subgroup size. Both reports use identical underlying numbers — this is a difference in **risk tolerance / statistical conservatism**, not a data discrepancy. **This should be explicitly decided by you before either posture is adopted operationally**; this report does not silently override the prior recommendation.
 
 ---
 

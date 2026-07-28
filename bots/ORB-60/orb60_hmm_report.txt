@@ -1,4 +1,4 @@
-Report generated: 2026-07-28T11:42:42
+Report generated: 2026-07-28T13:15:48
 ====================================================================================================
 ORB-60 live trades with HMM + direct Net GEX at entry
 ====================================================================================================
@@ -89,4 +89,4 @@ VIX in [15,100)              -> 24 trades, P/L $    140
 VIX >= 15 + Positive GEX     -> 13 trades, P/L $    460
 VIX >= 15, skip NegTrend+NegGEX -> 18 trades, P/L $    655
 
-Enriched CSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60\v33\orb60_hmm_enriched.csv
+Enriched CSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60\orb60_hmm_enriched.csv
