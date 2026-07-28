@@ -42,21 +42,75 @@ Resolve a Net GEX percentile display discrepancy between `/gex` and `/gex-distri
 - File: `vix-5min.csv` (TradeStation `$VIX.X` export).
 - Format: `"Date","Time","Open","High","Low","Close","Up","Down","Volume"`, date as `MM/DD/YYYY`.
 - **Timestamps are standard time, not daylight time** — the export's `08:35` corresponds to an ET trade time of `09:35`, so a **+1 hour shift** is required on load.
-- Confirmed worth loading into SQLite: `vix_5min` is currently populated for only two dates, which is why the Bocca `vix` column is empty.
+- Loaded into SQLite via the app (see below); `vix_5min` previously held only two dates, which is why the Bocca `vix` column had been empty.
 
 ### Generated Artifacts
 
-- `orb60_hmm_enriched.csv` — ORB-60 trading log for Google Sheets (date, entry time, type, description, pnl, returnPct, HMM label, Net GEX $B, Net GEX percentile, Net GEX sign, underlying open/close)
-- `bocca_hmm_enriched.csv` — same columns for Bocca, plus a `vix` column (currently blank pending backfill)
+- `bots/ORB-60/v33/orb60_hmm_enriched.csv` — ORB-60 trading log for Google Sheets (date, entry time, type, description, pnl, returnPct, HMM label, Net GEX $B, Net GEX percentile, Net GEX sign, VIX, underlying open/close)
+- `bots/Bocca/bocca_hmm_enriched.csv` — same columns for Bocca
 
-### Pending Items — VIX Work
+### VIX Ingestion — built into the app
 
-1. **Backfill `vix_5min` from `vix-5min.csv`** — parse `MM/DD/YYYY`, apply the **+1 hour** standard-to-ET correction, and upsert `ndate/ntime/open/high/low/close`.
-2. **Re-run `analyze_bocca_hmm.py`** to populate the `vix` column and regenerate `bocca_hmm_enriched.csv`.
-3. **Update `bots/Bocca gap/analysis_bocca_gap.md`** — reconcile the new VIX-at-entry results against the earlier "VIX < 18 → 88.2% win rate" finding and re-test the `VIX ≤ 17 + HMM Positive + Net GEX > 0 + kcs ≥ 0.5` filter.
-4. **Add VIX to `analyze_orb60_hmm.py`** — new `get_vix_at_entry()` lookup and a `vix` column in `orb60_hmm_enriched.csv`.
-5. **Update `bots/analysis_orb60_20260724.md`** with a VIX breakdown and combined VIX × HMM × Net GEX filter simulations.
-6. **Consider a recurring loader** so the TradeStation VIX export can be refreshed the same way as the SPX CSV import.
+**Decision:** the GEX app is the *single ingestion point* for SPX and VIX 5-min data. No standalone loader script. Everything downstream reads SQLite only.
+
+1. **Generalised the SPX CSV import into symbol-aware market-data endpoints** (`gex_viewer.py`)
+   - Added `MARKET_DATA_SYMBOLS` config: `SPX → spx_ohlc_5min (rth_only=True)`, `VIX → vix_5min (rth_only=False)`.
+   - Extracted `_parse_market_data_csv()` so the `mm/dd/yyyy` parse and the **+60 minute Central→ET** correction exist in exactly one place.
+   - New endpoints: `/api/market-data/load-csv`, `/stats`, `/dates`, `/clear`, `/chart`, all taking `?symbol=SPX|VIX`.
+   - `/api/magnet/load-spx-csv` kept as a backwards-compatible alias.
+   - **VIX keeps all bars including pre-market**; SPX stays RTH-only because the intraday and magnet charts assume it.
+
+2. **Reworked the SPX page into SPX/VIX** (`templates/spx.html`)
+   - Two independent sections: **SPX** and **VIX**, each with a daily EOD close chart and a 5-min intraday line chart.
+   - Each section has its own date selector defaulting to today and falling back to the most recent available date.
+   - Replaced the SPX intraday **candlestick** with a line chart matching the VIX one.
+   - Added `/api/market-data/eod?symbol=SPX|VIX` to feed the daily close charts.
+   - Days holding only a single 16:00 row are called out explicitly as "end-of-day close only, no intraday data".
+   - Separate SPX and VIX data-management cards, each with load/clear/stats and a format hint documenting the +1h correction.
+   - Nav label changed from "SPX Prices" to "SPX/VIX" across all 13 templates. Route stays `/spx`.
+
+**SPX data refresh:** A fresh `$SPX.X` TradeStation export was re-uploaded by the user on 2026-07-27. The pre-upload `spx_ohlc_5min` table had 139 days holding only a 16:00 close and 2026-07-24 had only 8 bars; the new upload should be verified via the SPX/VIX tab to confirm full intraday coverage for recent dates.
+
+3. **Added VIX to `analyze_orb60_hmm.py`**
+   - New `get_vix_at_entry()`, a `vix` column, breakout-oriented buckets (`<15 / 15-18 / 18-22 / >=22`), and VIX × HMM × Net GEX filter simulations.
+
+4. **Both enriched CSVs now write next to their positions file** rather than the repo root, removing the duplicate copies.
+
+### VIX Findings
+
+`vix_5min` now holds **27,193 bars across 141 dates** (2026-01-02 → 2026-07-27), spanning 03:19–16:15 ET. Verified the +1h shift landed correctly.
+
+**ORB-60 — VIX is the strongest single filter found so far**
+
+| VIX at entry | Trades | Win Rate | Total P/L |
+|---|---:|---:|---:|
+| 15–18 | 18 | 88.9% | **+$515** |
+| 18–22 | 5 | 60.0% | **-$435** |
+| >=22 | 1 | 100.0% | +$60 |
+
+- The **18–22 bucket contains essentially all the damage**. Total book is +$140; removing that bucket leaves +$575.
+- Best combined rule found: **VIX >= 15, skip Negative Trending + Negative GEX** → 18 trades, **+$655**.
+- Caveat: 5 trades in the 18–22 bucket. Suggestive, not conclusive.
+
+**Bocca — the earlier VIX finding did NOT reproduce**
+
+| VIX at entry | Trades | Win Rate | Total P/L |
+|---|---:|---:|---:|
+| <=17 | 16 | 68.8% | +$534 |
+| 17–20 | 33 | 45.5% | +$851 |
+| >20 | 1 | 0.0% | -$40 |
+
+- The previously recorded **"VIX < 18 → 88.2% win rate"** claim is **not reproduced** on clean data — the comparable bucket is 68.8%. That figure came from a 37-trade sample with a sparse VIX table and should be treated as retired.
+- **VIX <=17 has the better win rate but lower total P&L** than the 17–20 bucket, so it is not a straightforward gate.
+- `VIX <=17 + Positive HMM + Positive GEX` selects the **same 16 trades** as `VIX <=17` alone — every low-VIX Bocca entry was already in a positive regime with positive GEX. VIX adds no independent information here.
+- For Bocca the HMM/Net GEX filters remain far stronger: skip Negative Volatile → +$2,375; Positive regimes only → +$2,540.
+
+### Pending Items
+
+1. **Update `bots/analysis_orb60_20260724.md`** with the VIX breakdown and the `VIX >= 15, skip NegTrend+NegGEX` rule.
+2. **Update `bots/Bocca gap/analysis_bocca_gap.md`** — retire the 88.2% VIX claim and record that VIX is redundant with the regime filters for Bocca.
+3. **Export the Bocca bot config** from the Bots tab. Needed for report sections 4 and 10; not needed for the overlays.
+4. **Reconcile ORB-60 config versions to trade dates** (`v29` call spread vs `v33` put spread) — the -$410 loss is ~2.5x the other three and may be a config artefact rather than a regime effect.
 
 ## 2026-07-26
 

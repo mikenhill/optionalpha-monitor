@@ -1,0 +1,112 @@
+Report generated: 2026-07-28T11:42:45
+========================================================================================================================
+Bocca live trades with HMM + direct Net GEX + VIX at entry
+========================================================================================================================
+Date         Time          P/L  Return%  HMM ntime HMM Regime                Net GEX    Pct Condition         VIX
+2026-07-24   13:45:03     -165   -49.3%       1330 Negative Trending          -0.47B   47.9 Negative GEX    18.05
+2026-07-21   13:45:02      105    40.4%       1330 Positive Weakening        +14.38B   68.6 Positive GEX    17.07
+2026-07-15   13:45:02      120    40.0%       1330 Positive Stable            +3.07B   53.6 Positive GEX    15.88
+2026-07-14   13:45:03      130    41.9%       1330 Positive Weakening        +11.79B   64.3 Positive GEX    16.48
+2026-07-10   13:58:00     -240   -92.3%       1330 Positive Stable           +34.00B   90.0 Positive GEX    15.34
+2026-07-09   13:59:01      105    40.4%       1330 Positive Weakening        +27.72B   86.4 Positive GEX    16.05
+2026-07-06   13:45:02       57    19.0%       1330 Positive Weakening        +25.30B   83.6 Positive GEX    16.03
+2026-06-30   13:45:02      150    44.8%       1330 Positive Stable           +41.29B   95.0 Positive GEX    16.63
+2026-06-29   13:45:02      170    50.7%       1330 Positive Stable           +11.39B   62.9 Positive GEX    17.77
+2026-06-26   13:45:01     -120   -31.6%       1330 Negative Volatile          -6.70B   37.1 Negative GEX    18.85
+2026-06-18   13:45:01      200    58.8%       1330 Positive Stable            +4.20B   55.7 Positive GEX    16.69
+2026-06-15   13:45:02     -205   -69.5%       1330 Positive Stable           +24.62B   81.4 Positive GEX    16.14
+2026-06-12   13:45:03      190    48.1%       1330 Positive Weakening        +14.51B   69.3 Positive GEX    18.28
+2026-06-11   13:45:04     -125   -33.3%       1330 Negative Volatile          -7.77B   31.4 Negative GEX    19.93
+2026-06-08   13:45:02      170    44.7%       1330 Positive Weakening        -16.80B   12.1 Negative GEX    18.66
+2026-06-04   13:45:03      110    41.5%       1330 Positive Weakening         +7.20B   58.6 Positive GEX    15.40
+2026-06-02   13:48:05      125    48.1%       1330 Positive Stable           +13.36B   66.4 Positive GEX    15.99
+2026-06-01   13:45:01      130    40.0%       1330 Positive Stable           +31.29B   88.6 Positive GEX    15.86
+2026-05-29   13:45:03      200    56.3%       1330 Positive Stable           +43.53B   97.1 Positive GEX    15.25
+2026-05-28   13:45:02      100    40.0%       1330 Positive Stable           +38.80B   94.3 Positive GEX    15.80
+2026-05-26   13:45:02     -175   -53.8%       1330 Positive Stable           +14.05B   67.1 Positive GEX    17.09
+2026-05-22   13:45:02     -160   -47.1%       1330 Positive Stable           +36.63B   92.1 Positive GEX    16.59
+2026-05-21   13:45:02      -63   -17.3%       1330 Positive Weakening        +13.00B   65.7 Positive GEX    17.00
+2026-05-20   13:45:03     -170   -51.5%       1330 Positive Weakening        +26.34B   85.0 Positive GEX    17.54
+2026-05-19   13:45:03     -135   -37.0%       1330 Positive Weakening         -6.45B   37.9 Negative GEX    17.95
+2026-05-18   13:45:03     -145   -40.8%       1330 Negative Volatile         -12.78B   20.0 Negative GEX    18.32
+2026-05-15   13:45:03     -145   -40.8%       1330 Negative Volatile          -8.96B   25.0 Negative GEX    17.94
+2026-05-14   13:45:02      320   100.0%       1330 Positive Stable           +36.42B   91.4 Positive GEX    17.37
+2026-05-13   13:45:02      210    73.7%       1330 Positive Stable           +41.51B   95.7 Positive GEX    17.89
+2026-05-12   13:45:02     -170   -51.5%       1330 Negative Volatile         -11.74B   20.7 Negative GEX    18.30
+2026-05-11   13:48:01     -235   -90.4%       1330 Positive Weakening        +27.28B   85.7 Positive GEX    18.12
+2026-05-08   13:45:02      285   100.0%       1330 Positive Stable           +45.68B   97.9 Positive GEX    17.46
+2026-05-07   13:45:02      159    43.0%       1330 Positive Stable            +0.15B   49.3 Positive GEX    17.31
+2026-05-06   13:45:02     -225   -81.8%       1330 Positive Stable           +75.13B  100.0 Positive GEX    17.05
+2026-05-04   13:45:03      315   100.0%       1330 Positive Stable            -6.40B   38.6 Negative GEX    18.15
+2026-05-01   13:45:02     -225   -81.8%       1330 Positive Stable           +52.45B   99.3 Positive GEX    16.78
+2026-04-30   13:45:02     -150   -42.9%       1330 Positive Weakening        +20.21B   75.0 Positive GEX    17.28
+2026-04-29   13:45:03     -120   -31.6%       1330 Negative Volatile          -4.55B   42.9 Negative GEX    18.61
+2026-04-28   13:45:02      -70   -22.6%       1330 Negative Volatile         -10.58B   24.3 Negative GEX    18.28
+2026-04-27   13:45:02      295   100.0%       1330 Positive Weakening        +17.91B   74.3 Positive GEX    18.52
+2026-04-24   13:45:02      302    97.4%       1330 Positive Stable           +24.76B   82.1 Positive GEX    18.69
+2026-04-23   13:45:05      -40    -8.7%       1330 Positive Weakening         -7.11B   35.0 Negative GEX    21.04
+2026-04-22   13:45:02     -205   -69.5%       1330 Positive Weakening        +17.31B   73.6 Positive GEX    19.24
+2026-04-21   13:45:02     -135   -37.0%       1330 Negative Volatile          -7.54B   32.9 Negative GEX    19.96
+2026-04-20   13:45:02      295   100.0%       1330 Positive Weakening         -8.51B   27.9 Negative GEX    19.12
+2026-04-17   13:45:03      355   100.0%       1330 Positive Stable           +38.59B   93.6 Positive GEX    17.44
+2026-04-16   13:45:02      325   100.0%       1330 Positive Weakening        +22.87B   80.0 Positive GEX    18.38
+2026-04-15   13:45:02     -225   -81.8%       1330 Positive Stable           +41.77B   96.4 Positive GEX    18.19
+2026-04-14   13:45:03      290   100.0%       1330 Positive Stable           +48.20B   98.6 Positive GEX    18.38
+2026-04-13   13:45:02     -220   -78.6%       1330 Positive Weakening        +14.89B   70.0 Positive GEX    19.65
+
+========================================================================================================================
+Performance by HMM regime at entry
+========================================================================================================================
+Regime                 Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
+Negative Trending           1         -165       -165       0.0%        -49.3%
+Negative Volatile           8        -1030       -129       0.0%        -36.2%
+Positive Stable            23         1976         86      69.6%         25.4%
+Positive Weakening         18          564         31      55.6%         10.0%
+
+========================================================================================================================
+Performance by direct Net GEX sign at entry
+========================================================================================================================
+Net GEX Sign           Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
+Positive GEX               36         1935         54      63.9%         15.7%
+Negative GEX               14         -590        -42      21.4%        -10.0%
+
+========================================================================================================================
+Performance by Net GEX percentile bucket at entry
+========================================================================================================================
+Percentile Bucket      Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
+0-25                        4         -215        -54      25.0%        -17.6%
+25-50                      11         -216        -20      27.3%         -2.4%
+50-75                      13          782         60      69.2%         19.3%
+75-100                     22          994         45      59.1%         12.4%
+
+========================================================================================================================
+Performance by VIX at entry
+========================================================================================================================
+VIX Bucket             Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
+<=17                       16          534         33      68.8%         10.2%
+17-20                      33          851         26      45.5%          8.2%
+>20                         1          -40        -40       0.0%         -8.7%
+
+Total live P/L: $1,345
+
+========================================================================================================================
+Filter simulations: HMM regimes
+========================================================================================================================
+Skip Negative Trending    -> kept 49 trades, P/L $   1510  (skipped $   -165)
+Skip Negative Volatile    -> kept 42 trades, P/L $   2375  (skipped $  -1030)
+Skip Positive Stable      -> kept 27 trades, P/L $   -631  (skipped $   1976)
+Skip Positive Weakening   -> kept 32 trades, P/L $    781  (skipped $    564)
+Keep only Positive regimes -> 41 trades, P/L $   2540
+Skip Negative Volatile     -> 42 trades, P/L $   2375
+
+========================================================================================================================
+Filter simulations: direct Net GEX condition
+========================================================================================================================
+Trade only Positive GEX  -> 36 trades, P/L $   1935
+Trade only Negative GEX  -> 14 trades, P/L $   -590
+Positive GEX + HMM Positive -> 36 trades, P/L $   1935
+Negative GEX, skip HMM Neg Trending -> 13 trades, P/L $   -425
+VIX <= 17 only -> 16 trades, P/L $    534
+VIX <=17 + Positive HMM + Positive GEX -> 16 trades, P/L $    534
+
+Enriched CSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\Bocca\bocca_hmm_enriched.csv

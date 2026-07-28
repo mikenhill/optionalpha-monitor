@@ -955,6 +955,12 @@ optionalpha-monitor/
 ## 11. Version History
 
 **2026-07-27:**
+- Generalised the SPX CSV import into symbol-aware market-data endpoints: `/api/market-data/load-csv`, `/stats`, `/dates`, `/clear`, `/chart`, each taking `?symbol=SPX|VIX`. `MARKET_DATA_SYMBOLS` maps a symbol to its table and RTH policy, and `_parse_market_data_csv()` is now the single place the `mm/dd/yyyy` parse and +60 minute Central→ET correction live. `/api/magnet/load-spx-csv` retained as an alias.
+- **The `/spx` page is now the single ingestion point for all SPX and VIX 5-min data.** Everything downstream reads SQLite; no standalone loader scripts.
+- Added `/api/market-data/eod?symbol=SPX|VIX` returning the EOD close series for daily charts.
+- Reworked `/spx` into two independent sections: **SPX** (EOD daily close chart + 5-min intraday line chart) and **VIX** (EOD daily close chart + 5-min intraday line chart). Each section has its own date selector defaulting to today and falling back to the most recent available date. The old shared date selector and single stacked chart layout were removed.
+- Renamed the nav label "SPX Prices" to "SPX/VIX" across all templates (route unchanged at `/spx`) and added separate SPX and VIX data-management cards, each with load/clear/stats and a format hint documenting the +1h correction.
+- VIX retains **all** bars including pre-market; SPX remains RTH-only because the intraday and magnet charts assume it.
 - Fixed double billion-scaling in the `/gex-distribution` chart title (`templates/gex_distribution.html`); the selected snapshot value was scaled by `1e9` both when computing the percentile and again inside `formatValue()`.
 - Documented that `/gex` and `/gex-distribution` percentiles legitimately differ for pre-market snapshots: `/gex` snaps `ntime` to the nearest RTH slot in `percentile_history`, whereas `/gex-distribution` computes the percentile against the selected time regime. Left as-is; a pre-market percentile cache would be needed to reconcile them.
 - Documented the TradeStation `$VIX.X` CSV import format and the required +1 hour standard-to-ET correction for `vix_5min`.

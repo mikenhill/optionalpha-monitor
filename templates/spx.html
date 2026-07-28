@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SPX Prices</title>
+  <title>SPX / VIX</title>
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
   <style>
     body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f8f9fa; }
@@ -16,8 +16,12 @@
     .subtitle { color: #6c757d; font-size: 13px; margin-bottom: 16px; }
     .loading { color: #6c757d; font-style: italic; }
     .error { color: #dc3545; }
-    #spx-chart { width: 100%; height: 460px; }
-    #intraday-chart { width: 100%; height: 420px; }
+    .section-title { font-size: 18px; margin: 24px 0 8px 0; color: #343a40; }
+    .section-subtitle { color: #6c757d; font-size: 12px; margin: 0 0 12px 0; }
+    #spx-daily-chart { width: 100%; height: 360px; }
+    #spx-intraday-chart { width: 100%; height: 320px; }
+    #vix-daily-chart { width: 100%; height: 360px; }
+    #vix-intraday-chart { width: 100%; height: 320px; }
     .stat-row { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; margin-bottom: 12px; }
     .stat-item { display: flex; flex-direction: column; }
     .stat-label { font-size: 11px; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -42,7 +46,7 @@
     <a href="/gex-distribution">GEX Distribution</a>
     <a href="/daily-analysis">Daily Analysis</a>
     <a href="/analysis">Analysis</a>
-    <a class="active" href="/spx">SPX Prices</a>
+    <a class="active" href="/spx">SPX/VIX</a>
     <a href="/csv">CSV</a>
     <a href="/ml">ML</a>
     <a href="/magnet">Magnet</a>
@@ -52,155 +56,202 @@
   </div>
   <script>(async()=>{try{const d=await(await fetch('/api/spx-stale-warning')).json();if(d.stale){document.getElementById('spx-warn').style.display='';}}catch(e){}})();</script>
 
-  <h1>SPX Prices</h1>
-  <p class="subtitle">EOD price history from GEX snapshots. Select a date to view 5-min intraday bars.</p>
+  <h1>SPX / VIX</h1>
+  <p class="subtitle">EOD price history from GEX snapshots. Select a date to view 5-min intraday bars. This page is the single ingestion point for SPX and VIX 5-min data — everything downstream reads SQLite.</p>
 
   <!-- SPX Data Management -->
   <div class="card">
     <div class="toolbar">
-      <strong style="font-size:14px">5-Min Data</strong>
+      <strong style="font-size:14px">SPX 5-Min Data</strong>
       <span id="spx-db-stats" class="status-msg">Checking…</span>
       <label class="btn btn-primary" style="cursor:pointer;margin-left:auto">
         ↑ Load SPX CSV
-        <input type="file" id="spx-file-input" accept=".csv" style="display:none" onchange="loadSpxCsv(this.files[0])">
+        <input type="file" id="spx-file-input" accept=".csv" style="display:none" onchange="loadCsv('SPX', this.files[0])">
       </label>
-      <button class="btn btn-danger" onclick="clearSpxData()">✕ Clear SPX Data</button>
+      <button class="btn btn-danger" onclick="clearData('SPX')">✕ Clear SPX Data</button>
       <span id="spx-action-status" class="status-msg"></span>
     </div>
     <div style="font-size:11px;color:#6c757d">
-      Format: <code>Date,Time,Open,High,Low,Close,…</code> &nbsp;|&nbsp; Date: <code>mm/dd/yyyy</code> &nbsp;|&nbsp; Time: UTC-1 (08:35 = ET 09:35)
+      TradeStation <code>$SPX.X</code> &nbsp;|&nbsp; Format: <code>Date,Time,Open,High,Low,Close,…</code> &nbsp;|&nbsp; Date: <code>mm/dd/yyyy</code> &nbsp;|&nbsp; Time is US Central, no DST — <strong>+1h applied on load</strong> (08:35 = ET 09:35) &nbsp;|&nbsp; RTH bars only (09:30–16:00 ET)
     </div>
   </div>
 
-  <!-- EOD Chart -->
+  <!-- VIX Data Management -->
+  <div class="card">
+    <div class="toolbar">
+      <strong style="font-size:14px">VIX 5-Min Data</strong>
+      <span id="vix-db-stats" class="status-msg">Checking…</span>
+      <label class="btn btn-primary" style="cursor:pointer;margin-left:auto">
+        ↑ Load VIX CSV
+        <input type="file" id="vix-file-input" accept=".csv" style="display:none" onchange="loadCsv('VIX', this.files[0])">
+      </label>
+      <button class="btn btn-danger" onclick="clearData('VIX')">✕ Clear VIX Data</button>
+      <span id="vix-action-status" class="status-msg"></span>
+    </div>
+    <div style="font-size:11px;color:#6c757d">
+      TradeStation <code>$VIX.X</code> &nbsp;|&nbsp; Same format and <strong>+1h</strong> correction as SPX &nbsp;|&nbsp; <strong>All bars kept</strong>, including pre-market, for gap-risk context alongside pre-market GEX snapshots
+    </div>
+  </div>
+
+  <!-- Section 1: SPX -->
+  <div class="section-title">SPX</div>
+  <p class="section-subtitle">Daily closes and intraday 5-min bars from the uploaded SPX CSV.</p>
+
   <div class="card">
     <div class="stat-row">
-      <div class="stat-item"><span class="stat-label">Dates</span><span class="stat-value" id="stat-count">--</span></div>
-      <div class="stat-item"><span class="stat-label">From</span><span class="stat-value" id="stat-from">--</span></div>
-      <div class="stat-item"><span class="stat-label">To</span><span class="stat-value" id="stat-to">--</span></div>
-      <div class="stat-item"><span class="stat-label">Latest Close</span><span class="stat-value" id="stat-last">--</span></div>
-      <div class="stat-item"><span class="stat-label">Change (period)</span><span class="stat-value" id="stat-chg">--</span></div>
+      <div class="stat-item"><span class="stat-label">Dates</span><span class="stat-value" id="spx-stat-count">--</span></div>
+      <div class="stat-item"><span class="stat-label">From</span><span class="stat-value" id="spx-stat-from">--</span></div>
+      <div class="stat-item"><span class="stat-label">To</span><span class="stat-value" id="spx-stat-to">--</span></div>
+      <div class="stat-item"><span class="stat-label">Latest Close</span><span class="stat-value" id="spx-stat-last">--</span></div>
+      <div class="stat-item"><span class="stat-label">Change (period)</span><span class="stat-value" id="spx-stat-chg">--</span></div>
     </div>
-    <p id="eod-status" class="loading">Loading…</p>
-    <div id="spx-chart"></div>
+    <p id="spx-daily-status" class="loading">Loading…</p>
+    <div id="spx-daily-chart"></div>
   </div>
 
-  <!-- Intraday 5-min -->
   <div class="card">
     <div class="toolbar" style="margin-bottom:12px">
-      <strong style="font-size:14px">Intraday 5-Min</strong>
-      <select id="date-select" onchange="loadIntraday(this.value)" style="min-width:140px">
-        <option value="">— Select a date —</option>
+      <strong style="font-size:14px">SPX 5-Min</strong>
+      <select id="spx-date-select" onchange="loadSymbolIntraday('SPX', this.value)" style="min-width:140px">
+        <option value="">— Loading… —</option>
       </select>
-      <span id="intraday-status" class="status-msg"></span>
+      <span id="spx-intraday-status" class="status-msg"></span>
     </div>
-    <div id="intraday-chart"></div>
+    <div id="spx-intraday-chart"></div>
+  </div>
+
+  <!-- Section 2: VIX -->
+  <div class="section-title">VIX</div>
+  <p class="section-subtitle">Daily closes and intraday 5-min bars from the uploaded VIX CSV.</p>
+
+  <div class="card">
+    <div class="stat-row">
+      <div class="stat-item"><span class="stat-label">Dates</span><span class="stat-value" id="vix-stat-count">--</span></div>
+      <div class="stat-item"><span class="stat-label">From</span><span class="stat-value" id="vix-stat-from">--</span></div>
+      <div class="stat-item"><span class="stat-label">To</span><span class="stat-value" id="vix-stat-to">--</span></div>
+      <div class="stat-item"><span class="stat-label">Latest Close</span><span class="stat-value" id="vix-stat-last">--</span></div>
+      <div class="stat-item"><span class="stat-label">Change (period)</span><span class="stat-value" id="vix-stat-chg">--</span></div>
+    </div>
+    <p id="vix-daily-status" class="loading">Loading…</p>
+    <div id="vix-daily-chart"></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar" style="margin-bottom:12px">
+      <strong style="font-size:14px">VIX 5-Min</strong>
+      <select id="vix-date-select" onchange="loadSymbolIntraday('VIX', this.value)" style="min-width:140px">
+        <option value="">— Loading… —</option>
+      </select>
+      <span id="vix-intraday-status" class="status-msg"></span>
+    </div>
+    <div id="vix-intraday-chart"></div>
   </div>
 
   <script>
-    // ---- EOD chart ----
-    async function loadEod() {
+    const ntimeToHHMM = nt => {
+      const h = Math.floor(nt / 100), m = nt % 100;
+      return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+    };
+
+    // ---- EOD chart per symbol ----
+    async function loadEod(symbol) {
+      const statusEl = document.getElementById(`${symbol.toLowerCase()}-daily-status`);
       try {
-        const r = await fetch('/api/spx-prices?mode=eod');
+        const r = await fetch(`/api/market-data/eod?symbol=${symbol}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         const prices = d.prices || [];
-        document.getElementById('eod-status').textContent = '';
-        document.getElementById('stat-count').textContent = prices.length;
+        statusEl.textContent = '';
         if (!prices.length) {
-          document.getElementById('eod-status').textContent = 'No EOD price data available.';
+          statusEl.textContent = `No ${symbol} EOD data available. Upload a ${symbol} CSV above.`;
           return;
         }
         const first = prices[0], last = prices[prices.length - 1];
-        const chg = last.uprice - first.uprice;
-        const chgPct = (chg / first.uprice * 100).toFixed(1);
-        document.getElementById('stat-from').textContent = first.date;
-        document.getElementById('stat-to').textContent = last.date;
-        document.getElementById('stat-last').textContent = last.uprice.toFixed(2);
-        const chgEl = document.getElementById('stat-chg');
+        const chg = last.close - first.close;
+        const chgPct = (chg / first.close * 100).toFixed(1);
+        document.getElementById(`${symbol.toLowerCase()}-stat-count`).textContent = prices.length;
+        document.getElementById(`${symbol.toLowerCase()}-stat-from`).textContent = first.date;
+        document.getElementById(`${symbol.toLowerCase()}-stat-to`).textContent = last.date;
+        document.getElementById(`${symbol.toLowerCase()}-stat-last`).textContent = last.close.toFixed(2);
+        const chgEl = document.getElementById(`${symbol.toLowerCase()}-stat-chg`);
         chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + ' (' + chgPct + '%)';
         chgEl.className = 'stat-value ' + (chg >= 0 ? 'pos' : 'neg');
+        const colour = symbol === 'VIX' ? '#fd7e14' : '#0d6efd';
         const trace = {
-          x: prices.map(p => p.date), y: prices.map(p => p.uprice),
+          x: prices.map(p => p.date), y: prices.map(p => p.close),
           type: 'scatter', mode: 'lines+markers',
-          marker: { size: 4, color: '#0d6efd' }, line: { color: '#0d6efd', width: 1.5 },
-          hovertemplate: '<b>%{x}</b><br>SPX: %{y:.2f}<extra></extra>',
+          marker: { size: 4, color: colour }, line: { color: colour, width: 1.5 },
+          hovertemplate: `<b>%{x}</b><br>${symbol}: %{y:.2f}<extra></extra>`,
         };
-        Plotly.newPlot('spx-chart', [trace], {
+        Plotly.newPlot(`${symbol.toLowerCase()}-daily-chart`, [trace], {
           xaxis: { type: 'category', tickangle: -45, nticks: 20 },
-          yaxis: { title: 'SPX' },
+          yaxis: { title: symbol },
           margin: { t: 10, l: 60, r: 10, b: 80 },
           plot_bgcolor: '#fff', paper_bgcolor: '#fff',
         }, { responsive: true, displayModeBar: false });
       } catch(e) {
-        document.getElementById('eod-status').innerHTML = '<span class="error">Error: ' + e.message + '</span>';
+        statusEl.innerHTML = '<span class="error">Error: ' + e.message + '</span>';
       }
     }
 
-    // ---- Intraday 5-min ----
-    async function loadIntraday(dateIso) {
-      const el = document.getElementById('intraday-chart');
-      const status = document.getElementById('intraday-status');
-      if (!dateIso) { Plotly.purge(el); el.innerHTML = ''; status.textContent = ''; return; }
-      status.textContent = 'Loading…';
+    // ---- 5-min intraday per symbol ----
+    async function loadSymbolIntraday(symbol, dateIso) {
+      const chartEl = document.getElementById(`${symbol.toLowerCase()}-intraday-chart`);
+      const statusEl = document.getElementById(`${symbol.toLowerCase()}-intraday-status`);
+      if (!dateIso) { Plotly.purge(chartEl); chartEl.innerHTML = ''; statusEl.textContent = ''; return; }
+      statusEl.textContent = 'Loading…'; statusEl.className = 'status-msg';
       try {
-        const r = await fetch(`/api/magnet/spx-chart?date=${dateIso}`);
+        const r = await fetch(`/api/market-data/chart?symbol=${symbol}&date=${dateIso}`);
         const d = await r.json();
-        const bars = d.spx_bars || [];
+        const bars = d.bars || [];
         if (!bars.length) {
-          status.textContent = 'No 5-min data for this date. Upload an SPX CSV above.';
-          status.className = 'status-msg status-err';
-          Plotly.purge(el); el.innerHTML = '';
+          statusEl.textContent = `No ${symbol} data for this date. Upload a ${symbol} CSV above.`;
+          statusEl.className = 'status-msg status-err';
+          Plotly.purge(chartEl); chartEl.innerHTML = '';
           return;
         }
-        status.textContent = bars.length + ' bars';
-        status.className = 'status-msg status-ok';
-        const ntimeToHHMM = nt => {
-          const h = Math.floor(nt / 100), m = nt % 100;
-          return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
-        };
-        const xs = bars.map(b => ntimeToHHMM(b.ntime));
+        if (bars.length === 1) {
+          statusEl.textContent = `Only 1 bar (${ntimeToHHMM(bars[0].ntime)}) — end-of-day close only, no intraday ${symbol} data for this date.`;
+          statusEl.className = 'status-msg status-err';
+        } else {
+          const pre = bars.filter(b => b.ntime < 930 || b.ntime > 1600).length;
+          statusEl.textContent = `${bars.length} bars` + (pre ? ` (${pre} pre/post)` : '');
+          statusEl.className = 'status-msg status-ok';
+        }
+        const colour = symbol === 'VIX' ? '#fd7e14' : '#0d6efd';
         const trace = {
-          type: 'candlestick', x: xs,
-          open: bars.map(b => b.open), high: bars.map(b => b.high),
-          low:  bars.map(b => b.low),  close: bars.map(b => b.close),
-          increasing: { line: { color: '#26a69a' } },
-          decreasing: { line: { color: '#ef5350' } },
+          x: bars.map(b => ntimeToHHMM(b.ntime)), y: bars.map(b => b.close),
+          type: 'scatter', mode: bars.length === 1 ? 'markers' : 'lines',
+          line: { color: colour, width: 1.5 },
+          marker: { color: colour, size: 7 },
+          hovertemplate: `<b>%{x}</b><br>${symbol}: %{y:.2f}<extra></extra>`,
           showlegend: false,
         };
-        Plotly.newPlot(el, [trace], {
-          xaxis: { type: 'category', tickangle: -45, rangeslider: { visible: false } },
-          yaxis: { title: 'SPX' },
+        Plotly.newPlot(chartEl, [trace], {
+          xaxis: { type: 'category', tickangle: -45, nticks: 24 },
+          yaxis: { title: symbol },
           margin: { t: 10, l: 60, r: 10, b: 60 },
           plot_bgcolor: '#fafafa', paper_bgcolor: '#fff',
           hovermode: 'x unified',
         }, { responsive: true, displayModeBar: false });
       } catch(e) {
-        status.textContent = 'Error: ' + e.message;
-        status.className = 'status-msg status-err';
+        statusEl.textContent = 'Error: ' + e.message;
+        statusEl.className = 'status-msg status-err';
       }
     }
 
-    // ---- SPX DB stats & date dropdown ----
-    async function checkSpxStats() {
+    // ---- DB stats (symbol-aware) ----
+    const fmtNdate = nd => nd ? String(nd).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') : '?';
+
+    async function checkStats(symbol) {
+      const key = symbol.toLowerCase();
+      const el = document.getElementById(`${key}-db-stats`);
       try {
-        const r = await fetch('/api/magnet/spx-stats');
+        const r = await fetch(`/api/market-data/stats?symbol=${symbol}`);
         const d = await r.json();
-        const el = document.getElementById('spx-db-stats');
         if (d.total_bars > 0) {
-          const fmt = nd => nd ? String(nd).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') : '?';
-          el.textContent = `${d.total_bars.toLocaleString()} bars · ${d.distinct_dates} dates · ${fmt(d.min_date)} → ${fmt(d.max_date)}`;
+          el.textContent = `${d.total_bars.toLocaleString()} bars · ${d.distinct_dates} dates · ${fmtNdate(d.min_date)} → ${fmtNdate(d.max_date)}`;
           el.className = 'status-msg status-ok';
-          // Populate date dropdown
-          const sel = document.getElementById('date-select');
-          // Fetch distinct dates
-          const r2 = await fetch('/api/magnet/spx-dates');
-          if (r2.ok) {
-            const d2 = await r2.json();
-            const dates = d2.dates || [];
-            sel.innerHTML = '<option value="">— Select a date —</option>' +
-              dates.map(dt => `<option value="${dt}">${dt}</option>`).join('');
-          }
         } else {
           el.textContent = 'No 5-min data loaded. Upload a CSV file.';
           el.className = 'status-msg';
@@ -208,49 +259,89 @@
       } catch(e) { /* silent */ }
     }
 
-    // ---- Load SPX CSV ----
-    async function loadSpxCsv(file) {
+    // ---- Date selector population per symbol, default to today ----
+    async function populateDates(symbol) {
+      const sel = document.getElementById(`${symbol.toLowerCase()}-date-select`);
+      let dates = [];
+      try {
+        const d = await fetch(`/api/market-data/dates?symbol=${symbol}`).then(r => r.json());
+        dates = (d.dates || []).sort().reverse();
+      } catch(e) { /* silent */ }
+
+      if (!dates.length) {
+        sel.innerHTML = '<option value="">— No data loaded —</option>';
+        return;
+      }
+      sel.innerHTML = dates.map(dt => `<option value="${dt}">${dt}</option>`).join('');
+
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      sel.value = dates.includes(today) ? today : dates[0];
+      loadSymbolIntraday(symbol, sel.value);
+    }
+
+    // ---- Load CSV (symbol-aware) ----
+    async function loadCsv(symbol, file) {
       if (!file) return;
-      const status = document.getElementById('spx-action-status');
+      const key = symbol.toLowerCase();
+      const status = document.getElementById(`${key}-action-status`);
       status.textContent = 'Uploading…'; status.className = 'status-msg';
       const fd = new FormData();
       fd.append('file', file);
       try {
-        const r = await fetch('/api/magnet/load-spx-csv', { method: 'POST', body: fd });
+        const r = await fetch(`/api/market-data/load-csv?symbol=${symbol}`, { method: 'POST', body: fd });
         const d = await r.json();
         if (d.error) {
           status.textContent = 'Error: ' + d.error; status.className = 'status-msg status-err';
         } else {
-          status.textContent = `✓ ${d.dates_loaded} date(s), ${d.rows_loaded} bars loaded`;
+          status.textContent = `✓ ${d.dates_loaded} date(s), ${d.rows_loaded} bars · ${fmtNdate(d.min_date)} → ${fmtNdate(d.max_date)}`;
           status.className = 'status-msg status-ok';
-          checkSpxStats();
+          checkStats(symbol);
+          loadEod(symbol);
+          populateDates(symbol);
         }
       } catch(e) {
         status.textContent = 'Upload failed: ' + e.message; status.className = 'status-msg status-err';
       }
-      document.getElementById('spx-file-input').value = '';
+      document.getElementById(`${key}-file-input`).value = '';
     }
 
-    // ---- Clear SPX Data ----
-    async function clearSpxData() {
-      if (!confirm('Clear ALL SPX 5-min data?')) return;
-      const status = document.getElementById('spx-action-status');
+    // ---- Clear data (symbol-aware) ----
+    async function clearData(symbol) {
+      if (!confirm(`Clear ALL ${symbol} 5-min data?`)) return;
+      const key = symbol.toLowerCase();
+      const status = document.getElementById(`${key}-action-status`);
+      const chartEl = document.getElementById(`${key}-intraday-chart`);
+      const intradayStatus = document.getElementById(`${key}-intraday-status`);
       try {
-        const r = await fetch('/api/magnet/clear-spx');
+        const r = await fetch(`/api/market-data/clear?symbol=${symbol}`, { method: 'POST' });
         const d = await r.json();
+        if (d.error) {
+          status.textContent = 'Error: ' + d.error; status.className = 'status-msg status-err';
+          return;
+        }
         status.textContent = `✓ Cleared ${d.deleted.toLocaleString()} bars`;
         status.className = 'status-msg status-ok';
-        document.getElementById('spx-db-stats').textContent = 'No 5-min data loaded.';
-        document.getElementById('spx-db-stats').className = 'status-msg';
-        document.getElementById('date-select').innerHTML = '<option value="">— Select a date —</option>';
-        Plotly.purge('intraday-chart');
+        document.getElementById(`${key}-db-stats`).textContent = 'No 5-min data loaded.';
+        document.getElementById(`${key}-db-stats`).className = 'status-msg';
+        Plotly.purge(chartEl);
+        chartEl.innerHTML = '';
+        intradayStatus.textContent = '';
+        Plotly.purge(`${key}-daily-chart`);
+        document.getElementById(`${key}-daily-status`).textContent = '';
+        populateDates(symbol);
+        loadEod(symbol);
       } catch(e) {
         status.textContent = 'Error: ' + e.message; status.className = 'status-msg status-err';
       }
     }
 
-    loadEod();
-    checkSpxStats();
+    loadEod('SPX');
+    loadEod('VIX');
+    checkStats('SPX');
+    checkStats('VIX');
+    populateDates('SPX');
+    populateDates('VIX');
   </script>
 </body>
 </html>

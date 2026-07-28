@@ -11,6 +11,22 @@ from controllers.gex_calculations import calculate_net_gex
 
 DB_PATH = 'gex.db'
 POSITIONS_PATH = Path('bots/ORB-60/v33/ORB-60-Positions.csv')
+REPORT_PATH = POSITIONS_PATH.parent / 'orb60_hmm_report.txt'
+
+
+class _Tee:
+    """Duplicate writes to multiple streams (e.g. console + a report file)."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, data):
+        for s in self.streams:
+            s.write(data)
+
+    def flush(self):
+        for s in self.streams:
+            s.flush()
 
 
 def time_to_ntime(t: datetime) -> int:
@@ -99,6 +115,21 @@ def get_percentile_at_entry(cur, ndate: int, ntime: int):
     return cur.fetchone()
 
 
+def get_vix_at_entry(cur, ndate: int, entry_time: datetime):
+    """Return (ntime, close) for the VIX bar at or before entry_time."""
+    target = time_to_ntime(entry_time)
+    cur.execute(
+        """
+        SELECT ntime, close
+        FROM vix_5min
+        WHERE ndate=? AND ntime<=? AND close IS NOT NULL
+        ORDER BY ntime DESC LIMIT 1
+        """,
+        (ndate, target),
+    )
+    return cur.fetchone()
+
+
 def load_positions(path: Path):
     rows = []
     with open(path, newline='', encoding='utf-8') as f:
@@ -125,6 +156,19 @@ def load_positions(path: Path):
 
 
 def main():
+    real_stdout = sys.stdout
+    report_file = open(REPORT_PATH, 'w', encoding='utf-8')
+    sys.stdout = _Tee(real_stdout, report_file)
+    try:
+        _run(report_file)
+    finally:
+        sys.stdout = real_stdout
+        report_file.close()
+        print(f"Full console report also written to: {REPORT_PATH.resolve()}")
+
+
+def _run(report_file):
+    print(f"Report generated: {datetime.now().isoformat(timespec='seconds')}")
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     positions = load_positions(POSITIONS_PATH)
@@ -133,6 +177,8 @@ def main():
     for p in positions:
         hmm = get_hmm_at_entry(cur, p['ndate'], p['entry_time'])
         snap = get_snapshot_at_entry(cur, p['ndate'], p['entry_time'])
+        vix = get_vix_at_entry(cur, p['ndate'], p['entry_time'])
+        p['vix'] = vix[1] if vix else None
         p['hmm_ntime'] = hmm[0] if hmm else None
         p['hmm_state'] = hmm[1] if hmm else None
         p['hmm_label'] = hmm[2] if hmm else None
@@ -166,11 +212,12 @@ def main():
     print('ORB-60 live trades with HMM + direct Net GEX at entry')
     print('=' * 100)
     header = (f"{'Date':<12} {'Time':<8} {'Type':<18} {'P/L':>8} {'Return%':>8} "
-              f"{'HMM ntime':>10} {'HMM Regime':<18} {'Net GEX':>14} {'Pct':>6} {'Condition':<14}")
+              f"{'HMM ntime':>10} {'HMM Regime':<18} {'Net GEX':>14} {'Pct':>6} {'Condition':<14} {'VIX':>6}")
     print(header)
     by_regime = defaultdict(list)
     by_gex_sign = defaultdict(list)
     by_gex_bucket = defaultdict(list)
+    by_vix = defaultdict(list)
     total_pnl = 0.0
     for p in enriched:
         label = p['hmm_label'] or 'UNKNOWN'
@@ -183,16 +230,27 @@ def main():
             '75-100' if gex_b is not None else
             'UNKNOWN'
         )
+        # Breakout-oriented VIX buckets: ORB needs enough range to break out,
+        # but very high VIX widens stops faster than it widens edge.
+        vix_bucket = (
+            '<15' if p['vix'] and p['vix'] < 15 else
+            '15-18' if p['vix'] and p['vix'] < 18 else
+            '18-22' if p['vix'] and p['vix'] < 22 else
+            '>=22' if p['vix'] else
+            'UNKNOWN'
+        )
         by_regime[label].append(p)
         by_gex_sign[gex_sign].append(p)
         by_gex_bucket[gex_bucket].append(p)
+        by_vix[vix_bucket].append(p)
         total_pnl += p['pnl']
         ngex_str = f"{p['net_gex']/1e9:+.2f}B" if p['net_gex'] is not None else 'N/A'
         pct_str = f"{p['net_gex_pct']:.1f}" if p['net_gex_pct'] is not None else 'N/A'
+        vix_str = f"{p['vix']:.2f}" if p['vix'] is not None else 'N/A'
         date_str = p['date'].isoformat()
         print(f"{date_str:<12} {p['entry_time'].strftime('%H:%M:%S'):<8} {p['type']:<18} "
               f"{p['pnl']:>8.0f} {p['returnPct']*100:>7.1f}% {p['hmm_ntime'] or 0:>10} {label:<18} "
-              f"{ngex_str:>14} {pct_str:>6} {gex_sign:<14}")
+              f"{ngex_str:>14} {pct_str:>6} {gex_sign:<14} {vix_str:>6}")
 
     print('\n' + '=' * 100)
     print('Performance by HMM regime at entry')
@@ -225,6 +283,20 @@ def main():
     print(f"{'Percentile Bucket':<20} {'Trades':>8} {'Total P/L':>12} {'Avg P/L':>10} {'Win Rate':>10} {'Avg Return%':>12}")
     for bucket in ['0-25', '25-50', '50-75', '75-100', 'UNKNOWN']:
         trades = by_gex_bucket.get(bucket, [])
+        if not trades:
+            continue
+        pnls = [t['pnl'] for t in trades]
+        returns = [t['returnPct'] * 100 for t in trades]
+        wins = sum(1 for x in pnls if x > 0)
+        print(f"{bucket:<20} {len(trades):>8} {sum(pnls):>12.0f} {sum(pnls)/len(pnls):>10.0f} "
+              f"{wins/len(trades)*100:>9.1f}% {sum(returns)/len(returns):>12.1f}%")
+
+    print('\n' + '=' * 100)
+    print('Performance by VIX at entry')
+    print('=' * 100)
+    print(f"{'VIX Bucket':<20} {'Trades':>8} {'Total P/L':>12} {'Avg P/L':>10} {'Win Rate':>10} {'Avg Return%':>12}")
+    for bucket in ['<15', '15-18', '18-22', '>=22', 'UNKNOWN']:
+        trades = by_vix.get(bucket, [])
         if not trades:
             continue
         pnls = [t['pnl'] for t in trades]
@@ -273,14 +345,34 @@ def main():
     neg_gex_not_trend_pnl = sum(p['pnl'] for p in kept_neg_gex_not_trend)
     print(f"Negative GEX, skip HMM Neg Trending -> {len(kept_neg_gex_not_trend):>2} trades, P/L ${neg_gex_not_trend_pnl:>7.0f}")
 
+    print('\n' + '=' * 100)
+    print('Filter simulations: VIX combined with HMM / Net GEX')
+    print('=' * 100)
+    for lo, hi in [(0, 15), (15, 18), (18, 22), (0, 18), (15, 100)]:
+        kept = [p for p in enriched if p['vix'] is not None and lo <= p['vix'] < hi]
+        if not kept:
+            continue
+        print(f"VIX in [{lo},{hi})              -> {len(kept):>2} trades, P/L ${sum(p['pnl'] for p in kept):>7.0f}")
+
+    kept_vix_gex = [p for p in enriched
+                    if p['vix'] is not None and p['vix'] >= 15 and p['net_gex_sign'] == 'Positive GEX']
+    print(f"VIX >= 15 + Positive GEX     -> {len(kept_vix_gex):>2} trades, "
+          f"P/L ${sum(p['pnl'] for p in kept_vix_gex):>7.0f}")
+
+    kept_vix_not_trend = [p for p in enriched
+                          if p['vix'] is not None and p['vix'] >= 15
+                          and not (p['hmm_label'] == 'Negative Trending' and p['net_gex_sign'] == 'Negative GEX')]
+    print(f"VIX >= 15, skip NegTrend+NegGEX -> {len(kept_vix_not_trend):>2} trades, "
+          f"P/L ${sum(p['pnl'] for p in kept_vix_not_trend):>7.0f}")
+
     # Write enriched CSV for reporting
-    out_csv = Path('orb60_hmm_enriched.csv')
+    out_csv = POSITIONS_PATH.parent / 'orb60_hmm_enriched.csv'
     with open(out_csv, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow([
             'date', 'entry_time', 'type', 'description', 'pnl', 'returnPct',
             'hmm_ntime', 'hmm_label', 'net_gex_b', 'net_gex_pct', 'net_gex_sign',
-            'underlyingOpen', 'underlyingClose'
+            'vix', 'underlyingOpen', 'underlyingClose'
         ])
         for p in enriched:
             writer.writerow([
@@ -295,6 +387,7 @@ def main():
                 round(p['net_gex'] / 1e9, 2) if p['net_gex'] is not None else '',
                 p['net_gex_pct'] if p['net_gex_pct'] is not None else '',
                 p['net_gex_sign'] or '',
+                p['vix'] if p['vix'] is not None else '',
                 p['underlyingOpen'],
                 p['underlyingClose'],
             ])

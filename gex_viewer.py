@@ -8327,18 +8327,76 @@ def api_magnet_clear():
     return jsonify({"status": "ok", "deleted": deleted})
 
 
-@app.route("/api/magnet/load-spx-csv", methods=["POST"])
-def api_magnet_load_spx_csv():
-    """Parse and load SPX 5-min CSV data into spx_ohlc_5min table.
+# ---------------------------------------------------------------------------
+# Market data CSV import (SPX and VIX)
+#
+# Both symbols are exported from TradeStation in the same format:
+#     Date,Time,Open,High,Low,Close,Up,Down,Volume
+#     mm/dd/yyyy, HH:MM, ...
+# Timestamps are US Central and do NOT observe daylight saving, so they run
+# 60 minutes behind ET: CSV 08:35 = ET 09:35. The +60 minute correction is
+# applied here so that every downstream consumer can rely on ET ntime values
+# straight from SQLite.
+#
+# SPX keeps RTH bars only (the intraday charts and magnet analysis assume it).
+# VIX keeps every bar, because pre-market VIX is useful for gap-risk context
+# alongside the pre-market GEX snapshots.
+# ---------------------------------------------------------------------------
+MARKET_DATA_SYMBOLS = {
+    "SPX": {"table": "spx_ohlc_5min", "rth_only": True,  "label": "SPX"},
+    "VIX": {"table": "vix_5min",      "rth_only": False, "label": "VIX"},
+}
 
-    Expected CSV format (from user's data source):
-        Date, Time, Open, High, Low, Close, Up, Down, Volume
-        mm/dd/yyyy, HH:MM, ...
-    Time is UTC-1 (offset -60 min from ET), so 08:35 = ET 09:35.
-    Only RTH bars (ET 09:30-16:00) are stored.
+
+def _market_data_cfg(symbol):
+    """Return the import config for a symbol, or None if unsupported."""
+    return MARKET_DATA_SYMBOLS.get((symbol or "").strip().upper())
+
+
+def _parse_market_data_csv(content, rth_only):
+    """Parse a TradeStation 5-min OHLC export into ET-normalised rows.
+
+    Returns (rows, errors) where rows are (ndate, ntime, open, high, low, close).
     """
     import csv, io
     from datetime import datetime as _dt, timedelta as _td
+
+    rows = []
+    errors = []
+    reader = csv.DictReader(io.StringIO(content))
+    for i, row in enumerate(reader, 2):
+        try:
+            date_str = row.get("Date", "").strip()
+            time_str = row.get("Time", "").strip()
+            dt = _dt.strptime(f"{date_str} {time_str}", "%m/%d/%Y %H:%M")
+            # Central (no DST) -> ET. Handles the midnight rollover correctly.
+            dt_et = dt + _td(minutes=60)
+            ndate = int(dt_et.strftime("%Y%m%d"))
+            ntime = int(dt_et.strftime("%H%M"))
+            if rth_only and (ntime < 930 or ntime > 1600):
+                continue
+            open_ = float(row.get("Open",  "0").strip())
+            high  = float(row.get("High",  "0").strip())
+            low   = float(row.get("Low",   "0").strip())
+            close = float(row.get("Close", "0").strip())
+            rows.append((ndate, ntime, open_, high, low, close))
+        except Exception as e:
+            errors.append(f"Row {i}: {e}")
+            if len(errors) > 10:
+                break
+    return rows, errors
+
+
+@app.route("/api/market-data/load-csv", methods=["POST"])
+def api_market_data_load_csv():
+    """Parse and load a 5-min OHLC CSV for SPX or VIX.
+
+    Query/form param: symbol=SPX|VIX (default SPX)
+    """
+    symbol = (request.args.get("symbol") or request.form.get("symbol") or "SPX").upper()
+    cfg = _market_data_cfg(symbol)
+    if not cfg:
+        return jsonify({"error": f"Unsupported symbol '{symbol}'"}), 400
 
     if "file" not in request.files:
         return jsonify({"error": "No file uploaded"}), 400
@@ -8349,52 +8407,145 @@ def api_magnet_load_spx_csv():
     except Exception as e:
         return jsonify({"error": f"Could not read file: {e}"}), 400
 
-    rows = []
-    errors = []
-    reader = csv.DictReader(io.StringIO(content))
-    for i, row in enumerate(reader, 2):
-        try:
-            # Parse date mm/dd/yyyy
-            date_str = row.get("Date", "").strip()
-            time_str = row.get("Time", "").strip()
-            dt = _dt.strptime(f"{date_str} {time_str}", "%m/%d/%Y %H:%M")
-            # Add 60 minutes to convert from UTC-1 to ET
-            dt_et = dt + _td(minutes=60)
-            ndate = int(dt_et.strftime("%Y%m%d"))
-            ntime = int(dt_et.strftime("%H%M"))
-            # Only keep RTH bars
-            if ntime < 930 or ntime > 1600:
-                continue
-            open_  = float(row.get("Open",  "0").strip())
-            high   = float(row.get("High",  "0").strip())
-            low    = float(row.get("Low",   "0").strip())
-            close  = float(row.get("Close", "0").strip())
-            rows.append((ndate, ntime, open_, high, low, close))
-        except Exception as e:
-            errors.append(f"Row {i}: {e}")
-            if len(errors) > 10:
-                break
-
+    rows, errors = _parse_market_data_csv(content, cfg["rth_only"])
     if not rows:
-        return jsonify({"error": "No valid RTH rows found", "parse_errors": errors}), 400
+        scope = "RTH " if cfg["rth_only"] else ""
+        return jsonify({"error": f"No valid {scope}rows found", "parse_errors": errors}), 400
 
-    # Delete existing rows for dates in this file so CSV always wins over any existing data
-    affected_dates = list(set(r[0] for r in rows))
+    # Delete existing rows for dates in this file so the CSV always wins.
+    affected_dates = sorted(set(r[0] for r in rows))
+    table = cfg["table"]
     with _db() as con:
         placeholders = ",".join("?" * len(affected_dates))
-        con.execute(f"DELETE FROM spx_ohlc_5min WHERE ndate IN ({placeholders})", affected_dates)
+        con.execute(f"DELETE FROM {table} WHERE ndate IN ({placeholders})", affected_dates)
         con.executemany(
-            "INSERT INTO spx_ohlc_5min (ndate, ntime, open, high, low, close) VALUES (?,?,?,?,?,?)",
+            f"INSERT INTO {table} (ndate, ntime, open, high, low, close) VALUES (?,?,?,?,?,?)",
             rows
         )
 
-    dates_loaded = len(affected_dates)
     return jsonify({
         "status": "ok",
+        "symbol": symbol,
         "rows_loaded": len(rows),
-        "dates_loaded": dates_loaded,
+        "dates_loaded": len(affected_dates),
+        "min_date": affected_dates[0],
+        "max_date": affected_dates[-1],
         "parse_errors": errors,
     })
+
+
+@app.route("/api/market-data/stats")
+def api_market_data_stats():
+    """Return summary stats for a symbol's 5-min table."""
+    symbol = (request.args.get("symbol") or "SPX").upper()
+    cfg = _market_data_cfg(symbol)
+    if not cfg:
+        return jsonify({"error": f"Unsupported symbol '{symbol}'"}), 400
+    with _db() as con:
+        row = con.execute(
+            f"SELECT COUNT(*), COUNT(DISTINCT ndate), MIN(ndate), MAX(ndate) FROM {cfg['table']}"
+        ).fetchone()
+    return jsonify({
+        "symbol": symbol,
+        "total_bars": row[0],
+        "distinct_dates": row[1],
+        "total_dates": row[1],
+        "min_date": row[2],
+        "max_date": row[3],
+    })
+
+
+@app.route("/api/market-data/dates")
+def api_market_data_dates():
+    """Return sorted ISO dates that have 5-min data for a symbol."""
+    symbol = (request.args.get("symbol") or "SPX").upper()
+    cfg = _market_data_cfg(symbol)
+    if not cfg:
+        return jsonify({"error": f"Unsupported symbol '{symbol}'"}), 400
+    with _db() as con:
+        rows = con.execute(
+            f"SELECT DISTINCT ndate FROM {cfg['table']} ORDER BY ndate DESC"
+        ).fetchall()
+    dates = []
+    for (nd,) in rows:
+        s = str(nd)
+        dates.append(f"{s[:4]}-{s[4:6]}-{s[6:]}")
+    return jsonify({"symbol": symbol, "dates": dates})
+
+
+@app.route("/api/market-data/clear", methods=["POST"])
+def api_market_data_clear():
+    """Clear all rows for a symbol's 5-min table."""
+    symbol = (request.args.get("symbol") or request.form.get("symbol") or "SPX").upper()
+    cfg = _market_data_cfg(symbol)
+    if not cfg:
+        return jsonify({"error": f"Unsupported symbol '{symbol}'"}), 400
+    with _db() as con:
+        deleted = con.execute(f"DELETE FROM {cfg['table']}").rowcount
+    return jsonify({"status": "ok", "symbol": symbol, "deleted": deleted})
+
+
+@app.route("/api/market-data/eod")
+def api_market_data_eod():
+    """Return EOD close series for a symbol.
+
+    Query params: symbol=SPX|VIX
+    Returns: { "symbol": "...", "prices": [{ "date": "YYYY-MM-DD", "time": "HH:MM", "close": ... }, ...] }
+    """
+    symbol = (request.args.get("symbol") or "SPX").upper()
+    cfg = _market_data_cfg(symbol)
+    if not cfg:
+        return jsonify({"error": f"Unsupported symbol '{symbol}'"}), 400
+    with _db() as con:
+        rows = con.execute(
+            f"SELECT ndate, MAX(ntime), close FROM {cfg['table']} "
+            "GROUP BY ndate ORDER BY ndate"
+        ).fetchall()
+    prices = []
+    for nd, nt, close in rows:
+        s = str(nd)
+        prices.append({
+            "date": f"{s[:4]}-{s[4:6]}-{s[6:]}",
+            "time": f"{nt // 100:02d}:{nt % 100:02d}",
+            "close": close,
+        })
+    return jsonify({"symbol": symbol, "prices": prices})
+
+
+@app.route("/api/market-data/chart")
+def api_market_data_chart():
+    """Return 5-min bars for a symbol on a given date.
+
+    Query params: symbol=SPX|VIX, date=YYYY-MM-DD
+    """
+    symbol = (request.args.get("symbol") or "SPX").upper()
+    cfg = _market_data_cfg(symbol)
+    if not cfg:
+        return jsonify({"error": f"Unsupported symbol '{symbol}'"}), 400
+    date_iso = request.args.get("date", "")
+    if not date_iso:
+        return jsonify({"error": "date required"}), 400
+    try:
+        ndate = int(date_iso.replace("-", ""))
+    except ValueError:
+        return jsonify({"error": "invalid date"}), 400
+
+    with _db() as con:
+        rows = con.execute(
+            f"SELECT ntime, open, high, low, close FROM {cfg['table']} "
+            "WHERE ndate=? ORDER BY ntime",
+            (ndate,)
+        ).fetchall()
+
+    bars = [{"ntime": r[0], "open": r[1], "high": r[2], "low": r[3], "close": r[4]}
+            for r in rows]
+    return jsonify({"symbol": symbol, "ndate": ndate, "bars": bars})
+
+
+@app.route("/api/magnet/load-spx-csv", methods=["POST"])
+def api_magnet_load_spx_csv():
+    """Backwards-compatible alias for the SPX CSV import."""
+    return api_market_data_load_csv()
 
 
 @app.route("/api/magnet/clear-spx")

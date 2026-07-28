@@ -11,6 +11,22 @@ from controllers.gex_calculations import calculate_net_gex
 
 DB_PATH = 'gex.db'
 POSITIONS_PATH = Path('bots/Bocca/bocca - positions.csv')
+REPORT_PATH = POSITIONS_PATH.parent / 'bocca_hmm_report.txt'
+
+
+class _Tee:
+    """Duplicate writes to multiple streams (e.g. console + a report file)."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, data):
+        for s in self.streams:
+            s.write(data)
+
+    def flush(self):
+        for s in self.streams:
+            s.flush()
 
 
 def time_to_ntime(t: datetime) -> int:
@@ -138,6 +154,19 @@ def load_positions(path: Path):
 
 
 def main():
+    real_stdout = sys.stdout
+    report_file = open(REPORT_PATH, 'w', encoding='utf-8')
+    sys.stdout = _Tee(real_stdout, report_file)
+    try:
+        _run(report_file)
+    finally:
+        sys.stdout = real_stdout
+        report_file.close()
+        print(f"Full console report also written to: {REPORT_PATH.resolve()}")
+
+
+def _run(report_file):
+    print(f"Report generated: {datetime.now().isoformat(timespec='seconds')}")
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     positions = load_positions(POSITIONS_PATH)
@@ -318,7 +347,7 @@ def main():
     pos_vix_low_pnl = sum(p['pnl'] for p in kept_pos_vix_low)
     print(f"VIX <=17 + Positive HMM + Positive GEX -> {len(kept_pos_vix_low):>2} trades, P/L ${pos_vix_low_pnl:>7.0f}")
 
-    out_csv = Path('bocca_hmm_enriched.csv')
+    out_csv = POSITIONS_PATH.parent / 'bocca_hmm_enriched.csv'
     with open(out_csv, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow([
