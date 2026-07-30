@@ -1,7 +1,16 @@
 # Reusable Bot Analysis Prompt
 
 ```text
-Create a comprehensive Markdown performance and market-regime analysis for an Option Alpha bot.
+Create a comprehensive Markdown performance and market-regime analysis for an Option Alpha bot by reading all inputs from the supplied bot directory.
+
+## How to use this prompt
+
+The human provides:
+
+- The path to this prompt file.
+- The path to a bot directory containing the inputs below.
+
+Your job: read the directory, identify each file by name, execute the analysis protocol below, and write the final Markdown report.
 
 ## Objective
 
@@ -15,58 +24,56 @@ Produce a decision-ready report explaining:
 
 The report must be evidence-led. Do not claim statistical significance from a small sample. Clearly distinguish observed results from hypotheses or recommendations.
 
-## Required Inputs
+## Bot directory contents (read automatically)
 
-Use the following files. Confirm their schemas before analysis and report any unavailable or incompatible fields.
+Locate the bot directory from the path supplied by the human. Inside it you should find:
 
-- **Bot trade export(s):**
-  - `{TRADE_LOG_PATH_1}`
-  - `{TRADE_LOG_PATH_2}`
+1. **Positions / trade log** (required)
+   - Typical name: `*positions*.csv` or `* - positions.csv`
+   - Expected useful fields where available:
+     `botName`, `type`, `description`, `symbol`, `status`, `quantity`,
+     `openPrice`, `closePrice`, `premium`, `pnl`, `returnPct`, `risk`,
+     `openDate`, `closeDate`, `expiration`, `tags`,
+     `underlyingOpen`, `underlyingClose`.
 
-  Expected useful fields where available:
-  `botName`, `type`, `description`, `symbol`, `status`, `quantity`,
-  `openPrice`, `closePrice`, `premium`, `pnl`, `returnPct`, `risk`,
-  `openDate`, `closeDate`, `expiration`, `tags`,
-  `underlyingOpen`, `underlyingClose`.
+2. **HMM-enriched trade file** (required)
+   - Typical name: `*_hmm_enriched.csv`
+   - Contains each closed trade matched to the latest same-day HMM regime, Net GEX sign/percentile, and VIX at entry.
 
-- **Bot configuration export(s):**
-  - `{BOT_CONFIG_PATH_1}`
-  - `{BOT_CONFIG_PATH_2}`
+3. **HMM console/text report** (required)
+   - Typical name: `*_hmm_report.txt`
+   - Contains the aggregated performance tables by HMM regime, Net GEX sign, Net GEX percentile bucket, and VIX bucket.
 
-  These should describe scanner entry criteria, position criteria, underlying,
-  strategy, strike selection, DTE/expiration, size, entry pricing, exits,
-  filters, schedule, tags, and version/timestamp.
+4. **Bot configuration export(s)** (required)
+   - One CSV per scanner, usually named after the scanner (e.g., `*Call_Spread*_v*.csv`, `*Put_Spread*_v*.csv`, `*Bullish*_v*.csv`, `*Bearish*_v*.csv`).
+   - These should describe scanner entry criteria, position criteria, underlying,
+     strategy, strike selection, DTE/expiration, size, entry pricing, exits,
+     filters, schedule, tags, and version/timestamp.
 
-- **SPX / underlying price data:**
-  - `{PRICE_DATA_PATH}`
+5. **Previous Markdown report** (optional)
+   - Typical name: `analysis_*.md` or `analysis_*_YYYYMMDD.md`
+   - If present, the new report must explicitly state whether it supersedes this file.
 
-  State clearly whether the data are true intraday bars or daily OHLC rows.
-  The standard `spx-5min.csv` export uses **US Central Time** timestamps and
-  does not apply daylight-saving time. During US daylight-saving time, add one
-  hour before aligning bars to US Eastern market time: for example, `08:35` in
-  the CSV is `09:35 ET`. Apply the appropriate Central-to-Eastern conversion
-  for the trade date before calculating an opening range, entry-time price,
-  breakout, or any other intraday feature. State the conversion used in the
-  report. Do not claim to calculate opening-range or intraday breakout features
-  if the source has only one row per day.
+6. **SPX and VIX 5-minute data** (typically one level up, in `bots/spx-5min.csv` and `bots/vix-5min.csv`)
+   - These are common data sources shared across all bots.
+   - State clearly whether the data are true intraday bars or daily OHLC rows.
+   - The standard `spx-5min.csv` export uses **US Central Time** timestamps and
+     does not apply daylight-saving time. During US daylight-saving time, add one
+     hour before aligning bars to US Eastern market time: for example, `08:35` in
+     the CSV is `09:35 ET`. Apply the appropriate Central-to-Eastern conversion
+     for the trade date before calculating an opening range, entry-time price,
+     breakout, or any other intraday feature. State the conversion used in the
+     report. Do not claim to calculate opening-range or intraday breakout features
+     if the source has only one row per day.
 
-- **HMM regime source:**
-  - `{GEX_DATABASE_PATH}`
+7. **HMM regime source** (required)
+   - `gex.db` in the project root, table `gex_strike_window(ndate, ntime, symbol, source, price, data, hmm_state, hmm_label)`
+   - Match each trade to the latest same-day regime snapshot at or before the trade entry time. Use the stored `hmm_label`.
 
-  Preferred table/schema:
-  `gex_strike_window(ndate, ntime, symbol, source, price, data, hmm_state, hmm_label)`
+8. **Optional supporting data**
+   - Economic calendar, bot notes, or additional GEX features if present.
 
-  Match each trade to the latest same-day regime snapshot at or before the
-  trade entry time. Use the stored `hmm_label`.
-
-- **Existing report to supersede, if any:**
-  - `{PRIOR_REPORT_PATH_OR_NONE}`
-
-- **Optional supporting data:**
-  - `{ECONOMIC_CALENDAR_PATH_OR_NONE}`
-  - `{VIX_DATA_PATH_OR_NONE}`
-  - `{ADDITIONAL_GEX_FEATURE_DATA_PATH_OR_NONE}`
-  - `{BOT_NOTES_OR_STRATEGY_DESCRIPTION}`
+If any required file is missing, report it clearly in the Data and Method section and do not fabricate data.
 
 ## Analysis Rules
 
@@ -179,7 +186,7 @@ Include:
 - Proposed tests or filters, ranked by priority
 
 Do not recommend changing a bot based on one trade. If evidence is weak, state
-“collect more data” rather than inventing a hard threshold.
+"collect more data" rather than inventing a hard threshold.
 
 ### 7. Limitations
 
@@ -194,9 +201,11 @@ Explicitly list:
 
 ## Required Output
 
-Create a new Markdown file at:
+Create a new Markdown file inside the bot directory:
 
-`{OUTPUT_REPORT_PATH}`
+`analysis_<bot_name>_YYYYMMDD.md`
+
+Use the bot directory name for `<bot_name>` and today's date for `YYYYMMDD`.
 
 Use this structure:
 
@@ -213,7 +222,7 @@ Use this structure:
 11. Limitations
 12. Bottom line
 
-The report must explicitly state that it **supersedes** `{PRIOR_REPORT_PATH_OR_NONE}` when a prior report is supplied.
+The report must explicitly state that it **supersedes** the previous report (if one was found in the bot directory).
 
 ## Quality Controls
 
@@ -227,4 +236,10 @@ Before finalizing:
 - Use currency formatting consistently.
 - Do not expose credentials, account identifiers, or secrets from any input.
 - Keep conclusions factual and concise.
+```
+
+## Overarching user prompt (copy/paste this)
+
+```text
+Use the analysis protocol in `{PROMPT_FILE_PATH}` to analyze the bot in `{BOT_DIRECTORY_PATH}`. Read all files from that directory and the shared `bots/spx-5min.csv`, `bots/vix-5min.csv`, and project-root `gex.db` as needed, then produce the Markdown report described in the prompt and save it inside `{BOT_DIRECTORY_PATH}`.
 ```

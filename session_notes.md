@@ -4,6 +4,53 @@
 
 All markdown files in this project are indexed in `@G:\My Drive\Colab Notebooks\optionalpha-monitor\MASTER_MD_INDEX.md`.
 
+## 2026-07-29
+
+### Active Work
+
+Close out the pending Key Strike shift study, resolve the 2026-07-28 GEX snapshot gap, make the bot-analysis prompts directory-based, run the updated workflow on the original Bocca bot, onboard and analyze a new `Bocca Jack` bot, and answer an ad-hoc GEX tab question about the 7450 Key Strike and the put volume at 7350.
+
+### Changes Made
+
+1. **Key Strike 15:00 → EOD shift report finalized** (`KEY_STRIKE_SHIFT_VS_HMM_REPORT.txt`)
+   - Positive Stable at 15:00 has the highest hold-into-close rate (38.6% unchanged, mean |shift| 0.136%); Negative Volatile at 15:00 produces the largest end-of-day shifts (mean |shift| 0.261%, max ±1.27%).
+
+2. **Backfilled 2026-07-28 GEX snapshots** (`gex.db` / `gex_strike_window`)
+   - Investigated a transient `502 Bad Gateway` from `https://app.optionalpha.com/api/request`; the API recovered.
+   - Fetched all 14 missing RTH slots with `gex_viewer.py` → `sync_historical_gex`, writing HMM labels (the day printed `Negative Trending` across 09:35-15:55).
+
+3. **Made bot-analysis prompts directory-based**
+   - Updated `bots/BOT_ANALYSIS_REPORT_PROMPT.md` and `bots/BOT_POSITION_LOG_ANALYSIS_GUIDE.md` so the LLM only needs a bot folder path and the prompt path; it now reads `*positions*.csv`, `*_hmm_enriched.csv`, `*_hmm_report.txt`, scanner configs, and prior `analysis_*.md` automatically.
+
+4. **Re-ran the updated Bocca workflow**
+   - Produced `bots/Bocca/analysis_bocca_20260729.md`, superseding `bots/Bocca gap/analysis_bocca_gap_20260728.md`.
+   - 52 trades, +$1,395, 51.9% win rate. Negative Volatile 0-for-8 (−$1,030); Positive Stable 16/23. Net GEX positive = 64.9% win rate. All 25 losses breached a short strike.
+
+5. **Onboarded `bots/Bocca Jack/`**
+   - Converted the non-standard `positions.csv` export to the canonical `bocca_jack_positions.csv` (2026+ only, 66 trades) via `convert_bocca_jack_positions.py`.
+   - Ran `python analyze_bot_hmm.py "Bocca Jack"` and produced `bocca_jack_hmm_enriched.csv`, `bocca_jack_hmm_report.txt`.
+   - Wrote `bots/Bocca Jack/analysis_bocca_jack_20260729.md`.
+
+6. **Ad-hoc GEX tab interpretation** (2026-07-29 09:48 snapshot)
+   - Confirmed Key Strike = 7450 because that strike carries the largest absolute GEX (≈2.13B) and is closest to spot (SPX 7416.43). The large put volume at 7350 (15,488) does not enter the Key Strike formula and therefore has no bearing on the 7450 result.
+
+### Key Findings
+
+- `analyze_bocca_hmm.py` is hard-wired to `bots/Bocca/`; the generalized `analyze_bot_hmm.py` (with `bot_analysis_common.py`) is the correct entry point for any new bot folder.
+- 39 of 66 Bocca Jack trades overlap with the original Bocca on date/strikes/entry; Bocca Jack is best understood as a hold-to-expiration variant of the same 0DTE signal, not an independent strategy.
+- Bocca Jack P&L: +$2,473, 42.4% win rate, profit factor ~1.45. Strongest overlay is Net GEX sign (positive Net GEX = 63.6% win, −$1,264 on negative). Worst HMM regime = Negative Volatile (3/16, −$884). Exit design difference: no configured exit (hold to expiry) vs. Bocca’s 40% profit / 90% stop.
+- The 2026-07-29 09:48 GEX snapshot shows 7450 as the dominant GEX node and 7350 as a lower put-activity level, but volume is not part of the Key Strike calculation.
+
+### Pending Items
+
+1. Refresh and verify the current Bocca and Bocca Jack configuration exports from the Bots tab (the existing ones were carried forward).
+2. Decide whether to add a `gex.db`-size / binary commit policy to `.gitignore` or continue tracking it intentionally.
+3. Build a forward-paper-trading sample for `analyze_bot_hmm.py` output before considering hard HMM/Net-GEX/VIX gating rules.
+
+### Next Session
+
+- Begin ORB-15 / ORB-30 / ORB-60 Gap bot analyses with the directory-based pipeline, or extend the synthetic options backtest with the newly calibrated model.
+
 ## 2026-07-28
 
 ### Active Work

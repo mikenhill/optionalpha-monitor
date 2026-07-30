@@ -1,38 +1,39 @@
-Report generated: 2026-07-28T13:15:48
+Report generated: 2026-07-29T13:08:05
 ====================================================================================================
 ORB-60 live trades with HMM + direct Net GEX at entry
 ====================================================================================================
 Date         Time     Type                    P/L  Return%  HMM ntime HMM Regime                Net GEX    Pct Condition         VIX
-2026-07-24   10:50:03 shortcallspread        -410  -136.7%       1030 Negative Trending         -11.41B   15.0 Negative GEX    18.74
-2026-07-23   10:55:03 shortcallspread          35    41.2%       1030 Negative Volatile         -14.75B    8.6 Negative GEX    19.44
-2026-07-21   10:35:01 shortputspread           50    38.5%       1030 Negative Trending          +6.65B   63.6 Positive GEX    17.36
-2026-07-20   11:25:02 shortcallspread          35    50.0%       1100 Negative Volatile          -6.96B   29.3 Negative GEX    17.97
-2026-07-16   10:35:01 shortputspread         -115  -143.8%       1030 Negative Trending          -1.27B   42.9 Negative GEX    15.82
-2026-07-15   10:45:07 shortcallspread          65    50.0%       1030 Negative Trending          +7.57B   65.0 Positive GEX    16.27
+2026-07-28   10:50:00 shortputspread           60    48.0%       1049 Negative Trending          -2.67B  100.0 Negative GEX    18.33
+2026-07-24   10:50:03 shortcallspread        -410  -136.7%       1030 Negative Trending         -11.41B   14.8 Negative GEX    18.56
+2026-07-23   10:55:03 shortcallspread          35    41.2%       1030 Negative Volatile         -14.75B    8.5 Negative GEX    19.44
+2026-07-21   10:35:01 shortputspread           50    38.5%       1030 Negative Trending          +6.65B   64.1 Positive GEX    17.36
+2026-07-20   11:25:02 shortcallspread          35    50.0%       1100 Negative Volatile          -6.96B   28.9 Negative GEX    17.90
+2026-07-16   10:35:01 shortputspread         -115  -143.8%       1030 Negative Trending          -1.27B   43.7 Negative GEX    15.82
+2026-07-15   10:45:07 shortcallspread          65    50.0%       1030 Negative Trending          +7.57B   65.5 Positive GEX    16.22
 2026-07-10   10:35:03 shortcallspread          55    22.9%       1031 Positive Weakening        +24.17B  100.0 Positive GEX    15.94
 2026-07-09   11:15:02 shortputspread           35    43.8%       1104 Positive Weakening        +12.39B  100.0 Positive GEX    16.30
-2026-07-08   10:40:03 shortcallspread          70    36.8%       1030 Negative Trending         -12.65B   12.1 Negative GEX    17.84
-2026-07-07   12:30:04 shortcallspread          30    40.0%       1230 Negative Volatile          -3.65B   37.9 Negative GEX    15.81
-2026-07-06   10:35:01 shortputspread           55    50.0%       1030 Negative Trending         +19.08B   84.3 Positive GEX    16.05
-2026-06-30   10:40:01 shortputspread           40    42.1%       1039 Positive Weakening        +29.35B  100.0 Positive GEX    17.02
-2026-06-24   10:50:00 shortputspread           50    50.0%       1030 Negative Trending          -1.28B   42.1 Negative GEX    18.30
-2026-06-22   10:35:03 shortcallspread          35    41.2%       1030 Positive Weakening         -1.95B   39.3 Negative GEX    17.38
-2026-06-16   10:30:05 shortcallspread          50    27.0%       1030 Negative Trending          -0.23B   45.0 Negative GEX    15.99
-2026-06-12   10:40:01 shortputspread           50    30.3%       1030 Negative Trending          +5.83B   60.0 Positive GEX    18.97
-2026-06-11   11:00:06 shortcallspread          60    38.7%       1100 Negative Volatile          -9.61B   21.4 Negative GEX    22.21
-2026-06-08   11:00:02 shortputspread         -160  -145.5%       1100 Negative Trending          -5.55B   32.1 Negative GEX    18.05
-2026-06-02   10:35:06 shortputspread           50    43.5%       1030 Negative Trending          +1.31B   49.3 Positive GEX    16.05
-2026-06-01   11:35:01 shortputspread           50    66.7%       1130 Positive Weakening        +12.08B   67.9 Positive GEX    15.90
-2026-05-29   10:40:02 shortcallspread          55    29.7%       1030 Positive Weakening        +38.17B   97.9 Positive GEX    15.66
-2026-05-27   11:25:02 shortcallspread          55    37.9%       1100 Positive Weakening         +6.30B   58.6 Positive GEX    16.99
-2026-05-26   10:40:01 shortputspread         -160  -133.3%       1030 Negative Trending         +21.79B   88.6 Positive GEX    16.93
-2026-05-20   10:35:00 shortputspread           60    70.6%       1030 Positive Weakening         +9.28B   67.1 Positive GEX    17.63
+2026-07-08   10:40:03 shortcallspread          70    36.8%       1030 Negative Trending         -12.65B   12.0 Negative GEX    17.91
+2026-07-07   12:30:04 shortcallspread          30    40.0%       1230 Negative Volatile          -3.65B   37.3 Negative GEX    15.82
+2026-07-06   10:35:01 shortputspread           55    50.0%       1030 Negative Trending         +19.08B   84.5 Positive GEX    16.05
+2026-06-30   10:40:01 shortputspread           40    42.1%       1039 Positive Weakening        +29.35B  100.0 Positive GEX    17.04
+2026-06-24   10:50:00 shortputspread           50    50.0%       1030 Negative Trending          -1.28B   43.0 Negative GEX    18.31
+2026-06-22   10:35:03 shortcallspread          35    41.2%       1030 Positive Weakening         -1.95B   39.4 Negative GEX    17.38
+2026-06-16   10:30:05 shortcallspread          50    27.0%       1030 Negative Trending          -0.23B   45.8 Negative GEX    16.08
+2026-06-12   10:40:01 shortputspread           50    30.3%       1030 Negative Trending          +5.83B   60.6 Positive GEX    18.93
+2026-06-11   11:00:06 shortcallspread          60    38.7%       1100 Negative Volatile          -9.61B   21.1 Negative GEX    22.32
+2026-06-08   11:00:02 shortputspread         -160  -145.5%       1100 Negative Trending          -5.55B   31.7 Negative GEX    18.01
+2026-06-02   10:35:06 shortputspread           50    43.5%       1030 Negative Trending          +1.31B   50.0 Positive GEX    16.05
+2026-06-01   11:35:01 shortputspread           50    66.7%       1130 Positive Weakening        +12.08B   68.3 Positive GEX    15.90
+2026-05-29   10:40:02 shortcallspread          55    29.7%       1030 Positive Weakening        +38.17B   97.9 Positive GEX    15.68
+2026-05-27   11:25:02 shortcallspread          55    37.9%       1100 Positive Weakening         +6.30B   59.2 Positive GEX    16.97
+2026-05-26   10:40:01 shortputspread         -160  -133.3%       1030 Negative Trending         +21.79B   88.7 Positive GEX    16.93
+2026-05-20   10:35:00 shortputspread           60    70.6%       1030 Positive Weakening         +9.28B   67.6 Positive GEX    17.63
 
 ====================================================================================================
 Performance by HMM regime at entry
 ====================================================================================================
 Regime                 Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
-Negative Trending          12         -405        -34      66.7%        -19.4%
+Negative Trending          13         -345        -27      69.2%        -14.2%
 Negative Volatile           4          160         40     100.0%         42.5%
 Positive Weakening          8          385         48     100.0%         44.4%
 
@@ -41,41 +42,41 @@ Performance by direct Net GEX sign at entry
 ====================================================================================================
 Net GEX Sign           Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
 Positive GEX               13          460         35      92.3%         30.2%
-Negative GEX               11         -320        -29      72.7%         -9.2%
+Negative GEX               12         -260        -22      75.0%         -4.4%
 
 ====================================================================================================
 Performance by Net GEX percentile bucket at entry
 ====================================================================================================
 Percentile Bucket      Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
 0-25                        4         -245        -61      75.0%         -5.0%
-25-50                       8          -25         -3      75.0%         -4.7%
-50-75                       6          330         55     100.0%         49.0%
-75-100                      6           80         13      83.3%          9.2%
+25-50                       7          -75        -11      71.4%        -11.6%
+50-75                       7          380         54     100.0%         48.2%
+75-100                      7          140         20      85.7%         14.7%
 
 ====================================================================================================
 Performance by VIX at entry
 ====================================================================================================
 VIX Bucket             Trades    Total P/L    Avg P/L   Win Rate  Avg Return%
 15-18                      18          515         29      88.9%         23.0%
-18-22                       5         -435        -87      60.0%        -32.1%
+18-22                       6         -375        -62      66.7%        -18.8%
 >=22                        1           60         60     100.0%         38.7%
 
-Total live P/L: $140
+Total live P/L: $200
 
 ====================================================================================================
 Filter simulations: HMM regimes
 ====================================================================================================
-Skip Negative Trending    -> kept 12 trades, P/L $    545  (skipped $   -405)
-Skip Negative Volatile    -> kept 20 trades, P/L $    -20  (skipped $    160)
-Skip Positive Weakening   -> kept 16 trades, P/L $   -245  (skipped $    385)
+Skip Negative Trending    -> kept 12 trades, P/L $    545  (skipped $   -345)
+Skip Negative Volatile    -> kept 21 trades, P/L $     40  (skipped $    160)
+Skip Positive Weakening   -> kept 17 trades, P/L $   -185  (skipped $    385)
 Keep only Positive regimes ->  8 trades, P/L $    385
-Skip Negative Volatile     -> 20 trades, P/L $    -20
+Skip Negative Volatile     -> 21 trades, P/L $     40
 
 ====================================================================================================
 Filter simulations: direct Net GEX condition
 ====================================================================================================
 Trade only Positive GEX  -> 13 trades, P/L $    460
-Trade only Negative GEX  -> 11 trades, P/L $   -320
+Trade only Negative GEX  -> 12 trades, P/L $   -260
 Positive GEX + HMM Positive ->  7 trades, P/L $    350
 Negative GEX, skip HMM Neg Trending ->  5 trades, P/L $    195
 
@@ -83,9 +84,9 @@ Negative GEX, skip HMM Neg Trending ->  5 trades, P/L $    195
 Filter simulations: VIX combined with HMM / Net GEX
 ====================================================================================================
 VIX in [15,18)              -> 18 trades, P/L $    515
-VIX in [18,22)              ->  5 trades, P/L $   -435
+VIX in [18,22)              ->  6 trades, P/L $   -375
 VIX in [0,18)              -> 18 trades, P/L $    515
-VIX in [15,100)              -> 24 trades, P/L $    140
+VIX in [15,100)              -> 25 trades, P/L $    200
 VIX >= 15 + Positive GEX     -> 13 trades, P/L $    460
 VIX >= 15, skip NegTrend+NegGEX -> 18 trades, P/L $    655
 

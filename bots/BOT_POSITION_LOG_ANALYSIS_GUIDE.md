@@ -66,11 +66,11 @@ python analyze_bocca_hmm.py
   ```text
   G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\BOT_ANALYSIS_REPORT_PROMPT.md
   ```
-- Supply it with: the position log, bot configuration export(s), `gex.db`, the enriched CSV and `.txt` report from Step 5, and the prior report path (if superseding one).
+- Supply only the bot directory path. The prompt instructs the analyzer to locate the position log, HMM-enriched CSV, HMM `.txt` report, scanner configuration files, and any previous report from inside that directory, and to write the new report back into the same directory.
 - State the data cut-off explicitly in the report (GEX/HMM/VIX date range vs. position-log date range).
-- **Output:** a new dated Markdown file per bot, e.g.:
+- **Output:** a new dated Markdown file inside the bot directory, e.g.:
   ```text
-  bots\analysis_orb60_YYYYMMDD.md
-  bots\Bocca gap\analysis_bocca_gap_YYYYMMDD.md
+  bots\ORB-60\analysis_ORB-60_YYYYMMDD.md
+  bots\Bocca gap\analysis_Bocca gap_YYYYMMDD.md
   ```
 - The report must explicitly state whether/what prior report it supersedes, and flag any input that was unavailable or carried forward unverified (e.g., a missing bot-config export).

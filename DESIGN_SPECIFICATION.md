@@ -19,7 +19,11 @@ CREATE TABLE gex_strike_window (
             symbol TEXT NOT NULL,
             source TEXT NOT NULL DEFAULT 'gex',
             price REAL NOT NULL,
-            data TEXT NOT NULL, hmm_state INTEGER, hmm_label TEXT, flip REAL,
+            data TEXT NOT NULL,
+            hmm_state INTEGER,
+            hmm_label TEXT,
+            flip REAL,
+            hmm_model_version TEXT,
             PRIMARY KEY (ndate, ntime, symbol, source)
         )
 ```
@@ -953,6 +957,15 @@ optionalpha-monitor/
 ---
 
 ## 11. Version History
+
+**2026-07-29 (Bocca/Bocca Jack analysis, 2026-07-28 backfill, Key Strike study, prompt refactor):**
+- Completed the `analyze_key_strike_shift.py` 15:00 → EOD study (`KEY_STRIKE_SHIFT_VS_HMM_REPORT.txt`): Positive Stable at 15:00 is the most stable pin (38.6% unchanged), while Negative Volatile at 15:00 has the largest end-of-day shifts (mean |shift| 0.261%, max ±1.27%).
+- Backfilled all missing 2026-07-28 RTH GEX snapshots into `gex.db` after a transient 502 from `app.optionalpha.com` recovered. HMM labels (`Negative Trending`) were re-applied across 09:35-15:55.
+- Added `analyze_key_strike_shift.py` and `analyze_gex_hmm_volatility.py` to the project root; added `KEY_STRIKE_SHIFT_VS_HMM_REPORT.txt` and `SPX_VOLATILITY_VS_HMM_GEX_REPORT.txt` as generated artifacts.
+- Refactored `bots/BOT_ANALYSIS_REPORT_PROMPT.md` and `bots/BOT_POSITION_LOG_ANALYSIS_GUIDE.md` to be directory-based: the LLM now reads `*positions*.csv`, `*_hmm_enriched.csv`, `*_hmm_report.txt`, scanner configs, and prior `analysis_*.md` automatically from the supplied bot folder.
+- Added `convert_bocca_jack_positions.py` to normalize non-standard Option Alpha history exports (e.g. `bots/Bocca Jack/positions.csv`) into the canonical `*_positions.csv` format, filtering to 2026+ trades.
+- Added `bots/Bocca Jack/` as a new bot folder; generated `bots/Bocca/analysis_bocca_20260729.md` (52 trades, +$1,395, 51.9% win) and `bots/Bocca Jack/analysis_bocca_jack_20260729.md` (66 trades, +$2,473, 42.4% win).
+- Confirmed `analyze_bocca_hmm.py` is original-Bocca-only; `analyze_bot_hmm.py` with `bot_analysis_common.py` is the bot-agnostic entry point for any `bots/<name>/` folder. Bocca Jack's 66 trades show 39 overlap with the original Bocca (same signal, hold-to-expiration variant).
 
 **2026-07-28 (Objective 2 - synthetic ORB-60 backtest):**
 - Added `options_pricing.py` (Black-Scholes multi-leg spread pricing + implied-vol inversion) and `calibrate_options_model.py`, since Option Alpha's position-log exports contain no intraday premium history. Calibrated against 199 real trades across all 8 bot folders: median entry-IV/VIX bias ~1.0, ~18% median exit-price error - report at `bots/OPTIONS_MODEL_CALIBRATION_REPORT.txt`. This precision caveat must be disclosed on any report using the pricing model.

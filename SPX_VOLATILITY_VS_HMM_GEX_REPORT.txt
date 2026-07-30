@@ -1,0 +1,120 @@
+Report generated: 2026-07-28T15:39:39
+Total labeled RTH snapshots (all sources, live-fetch clicks not excluded - see header note): 2035
+Trading days with at least 1 labeled RTH snapshot: 142
+
+===================================================================================================================
+PART 1: INTRADAY - forward SPX move FROM each snapshot, by that snapshot's HMM regime / Net GEX
+===================================================================================================================
+
+Total snapshot-level observations: 2035
+
+By HMM regime at the snapshot (forward move to NEXT snapshot, and to day's close, in %):
+
+  Negative Trending (n=496):
+    Fwd move to next snap % n=  493  mean=   0.176  median=   0.130  stdev=  0.156
+    Fwd move to close %    n=  496  mean=   0.432  median=   0.330  stdev=  0.378
+
+  Negative Volatile (n=345):
+    Fwd move to next snap % n=  332  mean=   0.150  median=   0.122  stdev=  0.140
+    Fwd move to close %    n=  345  mean=   0.344  median=   0.247  stdev=  0.313
+
+  Positive Stable (n=595):
+    Fwd move to next snap % n=  469  mean=   0.095  median=   0.073  stdev=  0.089
+    Fwd move to close %    n=  595  mean=   0.126  median=   0.071  stdev=  0.164
+
+  Positive Weakening (n=599):
+    Fwd move to next snap % n=  599  mean=   0.104  median=   0.075  stdev=  0.102
+    Fwd move to close %    n=  599  mean=   0.247  median=   0.176  stdev=  0.243
+
+By direct Net GEX sign at the snapshot:
+
+  Positive GEX (n=1077):
+    Fwd move to next snap % n= 1005  mean=   0.107  median=   0.074  stdev=  0.111
+    Fwd move to close %    n= 1077  mean=   0.211  median=   0.140  stdev=  0.224
+
+  Negative GEX (n=958):
+    Fwd move to next snap % n=  888  mean=   0.153  median=   0.116  stdev=  0.139
+    Fwd move to close %    n=  958  mean=   0.343  median=   0.235  stdev=  0.355
+
+By Net GEX percentile bucket at the snapshot:
+
+  0-25 (extreme neg) (n=490):
+    Fwd move to next snap % n=  455  mean=   0.163  median=   0.124  stdev=  0.138
+    Fwd move to close %    n=  490  mean=   0.388  median=   0.282  stdev=  0.360
+
+  25-50 (mild neg) (n=491):
+    Fwd move to next snap % n=  456  mean=   0.149  median=   0.110  stdev=  0.147
+    Fwd move to close %    n=  491  mean=   0.299  median=   0.182  stdev=  0.345
+
+  50-75 (mild pos) (n=499):
+    Fwd move to next snap % n=  463  mean=   0.120  median=   0.077  stdev=  0.126
+    Fwd move to close %    n=  499  mean=   0.230  median=   0.142  stdev=  0.255
+
+  75-100 (extreme pos) (n=555):
+    Fwd move to next snap % n=  519  mean=   0.087  median=   0.068  stdev=  0.077
+    Fwd move to close %    n=  555  mean=   0.186  median=   0.134  stdev=  0.175
+
+Correlation(Net GEX percentile at snapshot, fwd move to close %): -0.247  (n=2035)
+Correlation(Net GEX percentile at snapshot, fwd move to NEXT snap %): -0.230  (n=1893)
+
+===================================================================================================================
+PART 2: INTERDAY - day range/return vs. that day's MODAL HMM regime and mean Net GEX,
+and vs. the PRIOR day's values (persistence)
+===================================================================================================================
+
+Usable days (with both snapshot data and spx_ohlc_5min RTH bars): 141
+
+By that day's MODAL HMM regime:
+
+  Negative Trending (n=12):
+    Day range %            n=   12  mean=   1.137  median=   1.209  stdev=  0.334
+    |Day return| %         n=   12  mean=   0.490  median=   0.414  stdev=  0.436
+
+  Negative Volatile (n=31):
+    Day range %            n=   31  mean=   1.365  median=   1.260  stdev=  0.587
+    |Day return| %         n=   31  mean=   0.548  median=   0.517  stdev=  0.404
+
+  Positive Stable (n=41):
+    Day range %            n=   41  mean=   0.977  median=   0.847  stdev=  0.457
+    |Day return| %         n=   41  mean=   0.528  median=   0.369  stdev=  0.522
+
+  Positive Weakening (n=57):
+    Day range %            n=   57  mean=   0.888  median=   0.836  stdev=  0.367
+    |Day return| %         n=   57  mean=   0.451  median=   0.391  stdev=  0.345
+
+By that day's MEAN Net GEX sign:
+
+  Positive GEX (n=74):
+    Day range %            n=   74  mean=   0.839  median=   0.797  stdev=  0.309
+    |Day return| %         n=   74  mean=   0.418  median=   0.374  stdev=  0.310
+
+  Negative GEX (n=67):
+    Day range %            n=   67  mean=   1.262  median=   1.168  stdev=  0.537
+    |Day return| %         n=   67  mean=   0.587  median=   0.469  stdev=  0.504
+
+Intraday Net GEX drift (last snapshot - first snapshot of the day) vs. day range:
+  Correlation(intraday GEX drift, day range %): -0.239  (n=141)
+
+PERSISTENCE CHECK: does YESTERDAY's modal regime / mean Net GEX relate to TODAY's day range?
+
+  Consecutive-day pairs available: 140
+
+  Today's day range %, grouped by YESTERDAY's modal HMM regime:
+    Negative Trending      n=   11  mean=   1.060  median=   1.078  stdev=  0.359
+    Negative Volatile      n=   31  mean=   1.259  median=   1.146  stdev=  0.485
+    Positive Stable        n=   41  mean=   0.875  median=   0.845  stdev=  0.364
+    Positive Weakening     n=   57  mean=   1.035  median=   0.930  stdev=  0.535
+
+  Today's day range %, grouped by YESTERDAY's mean Net GEX sign:
+    Positive GEX           n=   74  mean=   0.894  median=   0.785  stdev=  0.386
+    Negative GEX           n=   66  mean=   1.204  median=   1.129  stdev=  0.527
+
+CAVEATS:
+- Includes every gex_strike_window snapshot with an HMM label, regardless of whether it came
+  from a historical sync or a manual 'Fetch Live Data' click - these are not distinguishable
+  in the current schema (both stored as source='gex'); not excluded per user instruction.
+- HMM labels reflect the current (2026-07-24) model applied retrospectively to all historical
+  snapshots - hindsight, not what would have been visible live on earlier dates.
+- 'Modal regime' can be dominated by whichever regime the model favors most often in this
+  dataset; a near-single-regime day distribution would limit this metric's discriminating power.
+- Correlational only - does not establish causation.
