@@ -1,0 +1,120 @@
+File: bocca_jack_positions.csv -> bocca_jack_positions_hmm_enriched.tsv
+Rows processed: 66
+
+Performance by HMM Regime
+Regime                   Trades    Total P/L   Win Rate
+
+Performance by Net GEX Sign
+Sign                     Trades    Total P/L   Win Rate
+
+Performance by Net GEX Percentile Bucket
+Bucket                   Trades    Total P/L   Win Rate
+
+Performance by VIX Bucket
+Bucket                   Trades    Total P/L   Win Rate
+
+Go/No-Go Filter Simulations
+Filter                                     Trades    Total P/L
+Skip Negative Volatile                         66         0.00
+Skip Negative Trending + Negative GEX          66         0.00
+Skip VIX >= 22                                 66         0.00
+VIX >= 15 + Positive GEX                        0         0.00
+
+
+File: Entry_Scanner_v1.csv -> Entry_Scanner_v1_hmm_enriched.tsv
+Rows processed: 11
+
+Performance by HMM Regime
+Regime                   Trades    Total P/L   Win Rate
+
+Performance by Net GEX Sign
+Sign                     Trades    Total P/L   Win Rate
+
+Performance by Net GEX Percentile Bucket
+Bucket                   Trades    Total P/L   Win Rate
+
+Performance by VIX Bucket
+Bucket                   Trades    Total P/L   Win Rate
+
+Go/No-Go Filter Simulations
+Filter                                     Trades    Total P/L
+Skip Negative Volatile                         11         0.00
+Skip Negative Trending + Negative GEX          11         0.00
+Skip VIX >= 22                                 11         0.00
+VIX >= 15 + Positive GEX                        0         0.00
+
+
+File: positions - backtest.csv -> positions - backtest_hmm_enriched.tsv
+Rows processed: 67
+
+Performance by HMM Regime
+Regime                   Trades    Total P/L   Win Rate
+Negative Trending             3        65.00      33.3%
+Negative Volatile            16      -884.00      18.8%
+Positive Stable              22      1920.00      54.5%
+Positive Weakening           26      1722.00      50.0%
+
+Performance by Net GEX Sign
+Sign                     Trades    Total P/L   Win Rate
+Positive GEX                 34      4087.00      64.7%
+Negative GEX                 33     -1264.00      21.2%
+
+Performance by Net GEX Percentile Bucket
+Bucket                   Trades    Total P/L   Win Rate
+0-25                         14     -1376.00       7.1%
+25-50                        20       266.00      35.0%
+50-75                        16      2019.00      62.5%
+75-100                       17      1914.00      64.7%
+
+Performance by VIX Bucket
+Bucket                   Trades    Total P/L   Win Rate
+15-18                        37      1710.00      48.6%
+18-22                        29      1293.00      37.9%
+<15                           1      -180.00       0.0%
+
+Go/No-Go Filter Simulations
+Filter                                     Trades    Total P/L
+Skip Negative Volatile                         51      3707.00
+Skip Negative Trending + Negative GEX          65      3108.00
+Skip VIX >= 22                                 67      2823.00
+VIX >= 15 + Positive GEX                       34      4087.00
+
+
+File: positions.csv -> positions_hmm_enriched.tsv
+Rows processed: 450
+
+Performance by HMM Regime
+Regime                   Trades    Total P/L   Win Rate
+Negative Trending             2      -285.00       0.0%
+Negative Volatile            16      -884.00      18.8%
+Positive Stable              22      1920.00      54.5%
+Positive Weakening           26      1722.00      50.0%
+UNKNOWN                     384     17284.00      49.0%
+
+Performance by Net GEX Sign
+Sign                     Trades    Total P/L   Win Rate
+Positive GEX                 33      3737.00      63.6%
+Negative GEX                 33     -1264.00      21.2%
+UNKNOWN                     384     17284.00      49.0%
+
+Performance by Net GEX Percentile Bucket
+Bucket                   Trades    Total P/L   Win Rate
+0-25                         14     -1376.00       7.1%
+25-50                        20       266.00      35.0%
+50-75                        15      1669.00      60.0%
+75-100                       17      1914.00      64.7%
+UNKNOWN                     384     17284.00      49.0%
+
+Performance by VIX Bucket
+Bucket                   Trades    Total P/L   Win Rate
+15-18                        37      1710.00      48.6%
+18-22                        28       943.00      35.7%
+<15                           1      -180.00       0.0%
+UNKNOWN                     384     17284.00      49.0%
+
+Go/No-Go Filter Simulations
+Filter                                     Trades    Total P/L
+Skip Negative Volatile                        434     20641.00
+Skip Negative Trending + Negative GEX         448     20042.00
+Skip VIX >= 22                                450     19757.00
+VIX >= 15 + Positive GEX                       33      3737.00

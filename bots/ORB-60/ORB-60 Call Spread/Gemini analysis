@@ -1,0 +1,22 @@
+Based on a comprehensive analysis of the options trading data in the active sheet (ORB-60 SCS), here is a detailed breakdown of the strategy's performance, key risk factors, and actionable insights.
+1. High Win Rate vs. Negative Expectancy (The Asymmetry Trap)
+The strategy (short call spreads on SPX) boasts a high win rate, but it suffers from a deeply asymmetrical risk/reward profile that makes it unprofitable overall.
+Overall Performance: Out of 43 total trades, 31 resulted in profits and 12 resulted in a stoploss, representing a strong 72.09% win rate. However, the strategy generated a Total P/L of -$848 with an average loss of -$19.72 per trade.
+Severe Loss Asymmetry: The average winning trade yielded $38.84, while the average losing trade lost -$171.00. This means a single loss wipes out approximately 4.4 winning trades (a Profit/Loss ratio of 0.23).
+Break-Even Threshold: Given this risk/reward profile, the strategy requires a minimum win rate of 81.5% just to break even, meaning the current 72.09% win rate is mathematically insufficient.
+Performance Trend: As shown in the "Cumulative P/L Over Time" chart, the strategy experienced a steady drawdown despite frequent small wins, driven by large, intermittent stoploss spikes.
+2. Volatility (VIX) is the Primary Performance Driver
+The strategy's success is highly dependent on market volatility, performing well only in low-volatility environments.
+Low Volatility (VIX 15-18): This was the only profitable regime, producing a +$35 Total P/L across 17 trades with an outstanding 82.35% win rate.
+Moderate Volatility (VIX 18-22): Performance drops significantly here, resulting in a -$415 Total P/L across 16 trades, even though the win rate remained relatively high at 75.00%.
+High Volatility (VIX >=22): The strategy becomes highly unstable, losing -$468 across 10 trades as the win rate plummets to 50.00%.
+Actionable Filter: The "Total P/L by VIX Bucket" chart clearly highlights that restricting the strategy exclusively to periods when the VIX is under 18 would eliminate the vast majority of the drawdowns.
+3. Market Regimes (GEX & HMM) Provide Strong Filtering Signals
+Incorporating Gamma Exposure (GEX) and Hidden Markov Model (HMM) states reveals clear environments where the strategy should be avoided.
+Negative vs. Positive GEX: The strategy performed noticeably better during Negative GEX regimes (30 trades, -$347 Total P/L, 76.67% win rate) than during Positive GEX regimes (13 trades, -$501 Total P/L, 61.54% win rate).
+HMM Regime Underperformance: The Positive Weakening HMM regime was the most toxic environment for this strategy, responsible for -$415 of the total losses and the lowest win rate (66.67%).
+Best HMM Regime: The Negative Volatile regime offered the highest win rate at 80.00% (10 trades), though it still finished slightly net negative at -$117 due to the poor risk/reward ratio.
+Strategic Recommendations
+Implement a VIX Filter: Cease trading this strategy entirely when the VIX is above 18.
+Avoid Positive Weakening Regimes: Filter out trades when the HMM label indicates "Positive Weakening".
+Tighten Stop-Losses: The current stop-loss mechanism allows losses to grow too large relative to the premium collected. Restructuring the risk management to cap losses closer to 2x or 3x the average profit (instead of 4.4x) is essential to achieving positive expectancy.
