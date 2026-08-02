@@ -225,6 +225,7 @@
               <th data-bs-toggle="tooltip" title="Total call volume">cVol</th>
               <th data-bs-toggle="tooltip" title="Total put volume">pVol</th>
               <th data-bs-toggle="tooltip" title="Flip point: price where cumulative net GEX crosses from negative to positive">Flip</th>
+              <th data-bs-toggle="tooltip" title="GEX Profile: total percentile / % above S / % call of above. Pre-market 0/0/0.">Profile</th>
               <th class="col-k1-hdr" data-bs-toggle="tooltip" title="Key strike: highest absolute GEX concentration">Key</th>
               <th class="col-k1-hdr" data-bs-toggle="tooltip" title="Key strike call GEX">K-cGEX</th>
               <th class="col-k1-hdr" data-bs-toggle="tooltip" title="Key strike put GEX">K-pGEX</th>
@@ -541,6 +542,7 @@ function renderSnapshotTable(rows, tbodyId, statusId, onSelect) {
       snapTdB(r.total_put_gex) +
       snapTdK(r.total_call_vol) + snapTdK(r.total_put_vol) +
       snapTd(r.flip != null ? r.flip.toFixed(1) : '--') +
+      '<td data-bs-toggle="tooltip" title="GEX Profile: total percentile / % above S / % call of above. Pre-market 0/0/0.">' + (r.gex_profile || '0 / 0A / 0C') + '</td>' +
       snapTd('<b>' + (r.key_strike != null ? r.key_strike : '--') + '</b>', 'col-k1') +
       snapTdB(r.key_call_gex, 'col-k1') + snapTdB(r.key_put_gex, 'col-k1') +
       snapTdK(r.key_call_oi, 'col-k1') + snapTdK(r.key_put_oi, 'col-k1') +

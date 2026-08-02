@@ -789,6 +789,71 @@ def _ensure_percentile_history_table() -> None:
         )
 
 
+def _ensure_gex_profile_table() -> None:
+    """Create the gex_profile_metrics derived table."""
+    with _db() as con:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS gex_profile_metrics (
+                ndate               INTEGER NOT NULL,
+                ntime               INTEGER NOT NULL,
+                symbol              TEXT NOT NULL,
+                source              TEXT NOT NULL DEFAULT 'gex',
+                total_abs_gex       REAL,
+                gex_total_pct       REAL,
+                gex_above_pct       REAL,
+                gex_above_call_pct  REAL,
+                gex_below_put_pct   REAL,
+                gex_profile_combined REAL,
+                computed_at         TEXT,
+                PRIMARY KEY (ndate, ntime, symbol, source),
+                FOREIGN KEY (ndate, ntime, symbol, source)
+                    REFERENCES gex_strike_window(ndate, ntime, symbol, source)
+            )
+        """)
+
+
+def _backfill_gex_profile_table() -> dict:
+    """Compute and store GEX profile metrics for all historical in-market snapshots."""
+    import json
+    from controllers.gex_calculations import calculate_gex_profile_metrics
+
+    with _db() as con:
+        rows = con.execute(
+            "SELECT ndate, ntime, price, data FROM gex_strike_window "
+            "WHERE symbol='SPX' AND source='gex' AND ntime>=935 "
+            "ORDER BY ndate, ntime"
+        ).fetchall()
+
+    updated = 0
+    for ndate, ntime, uprice, data_json in rows:
+        if not data_json:
+            continue
+        strikes = json.loads(data_json)
+        if not strikes:
+            continue
+        profile = calculate_gex_profile_metrics(strikes, uprice)
+        gex_total_pct = pct_rank(profile["total_abs_gex"], get_stats_cache(ntime).get("total_abs_gex", []))
+        gex_profile_combined = round(
+            (gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2
+        )
+        with _db() as con:
+            con.execute(
+                """
+                INSERT OR REPLACE INTO gex_profile_metrics
+                (ndate, ntime, symbol, source, total_abs_gex, gex_total_pct,
+                 gex_above_pct, gex_above_call_pct, gex_below_put_pct,
+                 gex_profile_combined, computed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+                """,
+                (ndate, ntime, "SPX", "gex", profile["total_abs_gex"], gex_total_pct,
+                 profile["gex_above_pct"], profile["gex_above_call_pct"],
+                 profile["gex_below_put_pct"], gex_profile_combined)
+            )
+            updated += 1
+
+    return {"status": "ok", "updated": updated}
+
+
 def _populate_percentile_history() -> dict:
     """Pre-compute time-slot percentiles for all historical snapshots.
 
@@ -1205,8 +1270,10 @@ def _backfill_hmm_labels_for_snapshot(only_null: bool = False) -> dict:
         calculate_sentiment,
         calculate_net_gex,
         calculate_kcs,
+        calculate_dominance,
         calculate_key_strike_stats,
         calculate_total_oi_and_vol,
+        calculate_total_gex,
     )
     
     with _db() as con:
@@ -1237,18 +1304,19 @@ def _backfill_hmm_labels_for_snapshot(only_null: bool = False) -> dict:
                 continue
             if not strikes:
                 continue
-            sentiment = calculate_sentiment(strikes)
             net_gex = calculate_net_gex(strikes)
             kcs = calculate_kcs(strikes, uprice)
+            dominance = calculate_dominance(strikes, uprice)
+            total_gex_vals = calculate_total_gex(strikes)
             key_stats = calculate_key_strike_stats(strikes, uprice)
-            total_oi_vol = calculate_total_oi_and_vol(strikes)
             timed_snaps.append((ntime, {
                 "uprice": uprice,
                 "net_gex": net_gex,
                 "kcs": kcs,
-                "sentiment_pct": sentiment,
-                "key_strike": key_stats["key_strike"],
-                "total_put_vol": total_oi_vol["total_put_vol"],
+                "dominance": dominance,
+                "key_call_vol": key_stats["key_call_vol"],
+                "key2_call_vol": key_stats["key2_call_vol"],
+                "total_put_gex": total_gex_vals["total_put_gex"],
             }))
         
         if not timed_snaps:
@@ -2001,17 +2069,18 @@ def _compute_trade_performance(ndate: int, model_version: str = "default", force
 
 
 # Feature set used for ML models (subset of full PCA features — top ranked, non-redundant)
-ML_FEATURES = [
-    # Original GEX features
-    "net_gex", "total_call_gex", "total_put_gex",
-    "sentiment", "gex_ratio", "kcs", "dominance",
+ML_FEATURES = [    # Original GEX features
+"total_put_gex",
+"gex_ratio","dominance",
     "key_call_gex", "key_put_gex",
     "key_call_oi", "key_put_oi",
     "key_call_vol", "key_put_vol",
-    "total_call_oi", "total_put_oi",
-    "total_call_vol", "total_put_vol",
+    "total_call_oi",
+    "total_call_vol",
     "oi_ratio", "vol_ratio",
     "dist_to_key", "dist_to_flip",
+    # GEX profile features (3 figures + 1 combined)
+    "gex_total_pct", "gex_above_pct", "gex_above_call_pct", "gex_profile_combined",
     # Price momentum features
     "price_change", "price_change_pct",
     # Lagged GEX features (change from previous snapshot)
@@ -2019,15 +2088,14 @@ ML_FEATURES = [
     # Time-of-day features
     "hour_sin", "hour_cos",
     # Trade Signal Feedback Loop Features
-    "call_wall_success_rate_7d", "call_wall_success_rate_30d",
     "put_wall_success_rate_7d", "put_wall_success_rate_30d",
     "butterfly_success_rate_7d", "butterfly_success_rate_30d",
     "condor_success_rate_7d", "condor_success_rate_30d",
     "pillar_success_rate_7d", "pillar_success_rate_30d",
     "notrade_success_rate_7d", "notrade_success_rate_30d",
-    "wall_strength_score", "signal_reliability_score",
+"signal_reliability_score",
     "recent_signal_performance_5", "recent_signal_performance_20",
-    "high_volatility_regime", "trending_market", "choppy_market", "macro_event_risk",
+    "high_volatility_regime", "trending_market","macro_event_risk",
 ]
 
 # Trade recommendation matrix: (vol_regime, direction) → trade type
@@ -2087,6 +2155,7 @@ def _extract_gex_features(strikes, uprice, prev_price=None, prev_feats=None, nti
         calculate_sentiment, calculate_gex_ratio, calculate_net_gex,
         calculate_kcs, calculate_dominance, calculate_key_strike_stats,
         calculate_total_oi_and_vol, calculate_total_gex, calculate_flip_level,
+        calculate_gex_profile_metrics,
     )
     if not strikes or not uprice:
         return None
@@ -2100,6 +2169,16 @@ def _extract_gex_features(strikes, uprice, prev_price=None, prev_feats=None, nti
     oi_vol       = calculate_total_oi_and_vol(strikes)
     total_gex    = calculate_total_gex(strikes)
     flip         = calculate_flip_level(strikes)
+
+    # GEX profile (3 figures + 1 combined)
+    profile      = calculate_gex_profile_metrics(strikes, uprice)
+    gex_total_pct = 0
+    gex_profile_combined = 0
+    if ntime and ntime >= 935 and profile["total_abs_gex"] > 0:
+        gex_total_pct = pct_rank(profile["total_abs_gex"], get_stats_cache(ntime).get("total_abs_gex", []))
+        gex_profile_combined = round(
+            (gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2
+        )
 
     tcoi  = oi_vol["total_call_oi"] or 0
     tpoi  = oi_vol["total_put_oi"]  or 0
@@ -2154,6 +2233,10 @@ def _extract_gex_features(strikes, uprice, prev_price=None, prev_feats=None, nti
         "total_put_vol": tpvol,
         "oi_ratio":      round(tcoi / tpoi, 4) if tpoi else 0,
         "vol_ratio":     round(tcvol / tpvol, 4) if tpvol else 0,
+        "gex_total_pct": gex_total_pct,
+        "gex_above_pct": profile["gex_above_pct"],
+        "gex_above_call_pct": profile["gex_above_call_pct"],
+        "gex_profile_combined": gex_profile_combined,
         "dist_to_key":   abs(uprice - (key_stats["key_strike"] or uprice)),
         "dist_to_flip":  abs(uprice - flip) if flip else 0,
         "price_change":  price_change,
@@ -3767,7 +3850,7 @@ def _ensure_hmm_tables() -> None:
 
 
 # HMM feature set (5 features covering the 5 independent PCA dimensions)
-HMM_FEATURES = ["net_gex", "kcs", "sentiment_pct", "dist_to_key", "total_put_vol"]
+HMM_FEATURES = ["dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex"]
 HMM_N_STATES = 4
 
 
@@ -3786,8 +3869,10 @@ def _build_hmm_matrix() -> tuple:
         calculate_sentiment,
         calculate_net_gex,
         calculate_kcs,
+        calculate_dominance,
         calculate_key_strike_stats,
         calculate_total_oi_and_vol,
+        calculate_total_gex,
     )
 
     with _db() as con:
@@ -3814,22 +3899,19 @@ def _build_hmm_matrix() -> tuple:
             continue
         
         # Calculate HMM features using gex_calculations module
-        sentiment = calculate_sentiment(strikes)
         net_gex = calculate_net_gex(strikes)
         kcs = calculate_kcs(strikes, uprice)
+        dominance = calculate_dominance(strikes, uprice)
+        total_gex_vals = calculate_total_gex(strikes)
         key_stats = calculate_key_strike_stats(strikes, uprice)
-        total_oi_vol = calculate_total_oi_and_vol(strikes)
-        
-        # Calculate distance feature
-        key_strike = key_stats["key_strike"] or uprice
-        dist_to_key = abs(uprice - key_strike)
-        
+
         records_by_date.setdefault(ndate, []).append({
-            "net_gex":       net_gex / 1e9,
+            "net_gex":       net_gex / 1e9,  # kept for state labelling
             "kcs":           kcs,
-            "sentiment_pct": sentiment,
-            "dist_to_key":   dist_to_key,
-            "total_put_vol": total_oi_vol["total_put_vol"] / 1e3,
+            "dominance":     dominance,
+            "key_call_vol":  (key_stats["key_call_vol"] or 0) / 1e3,
+            "key2_call_vol": (key_stats["key2_call_vol"] or 0) / 1e3,
+            "total_put_gex": total_gex_vals["total_put_gex"] / 1e9,
         })
 
     lengths = [len(day_records) for day_records in records_by_date.values() if day_records]
@@ -3843,18 +3925,17 @@ def _build_hmm_matrix() -> tuple:
     return X_scaled, scaler, df, lengths
 
 
-def _label_hmm_states(model, scaler) -> list:
+def _label_hmm_states(model, df, hidden_states) -> list:
     """Auto-label the 4 HMM states by inspecting their mean net_gex emission.
 
     Returns a list of 4 label strings indexed by state number.
     """
     import numpy as np
-    # Inverse-transform the means to get interpretable values
-    means_scaled = model.means_          # shape (n_states, n_features)
-    means_raw = scaler.inverse_transform(means_scaled)
-    # net_gex is feature index 0, kcs is index 1
-    net_gex_means = means_raw[:, 0]      # in billions
-    kcs_means     = means_raw[:, 1]
+    # net_gex is kept in df for interpretable state labelling
+    net_gex_means = np.array([
+        df.loc[hidden_states == i, "net_gex"].mean()
+        for i in range(HMM_N_STATES)
+    ])
 
     # Sort states by net_gex mean descending
     order = np.argsort(net_gex_means)[::-1]  # highest to lowest
@@ -3908,7 +3989,8 @@ def _train_hmm(force: bool = False) -> dict:
     )
     model.fit(X_scaled, lengths=lengths)
 
-    state_labels = _label_hmm_states(model, scaler)
+    hidden_states = model.predict(X_scaled, lengths=lengths)
+    state_labels = _label_hmm_states(model, df, hidden_states)
     trained_at = datetime.now(timezone.utc).isoformat()
     model_version = f"hmm-v2-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
 
@@ -3968,6 +4050,7 @@ def _compute_pca() -> dict:
         calculate_total_gex,
         calculate_flip_level,
         calculate_raw_aggregates,
+        calculate_gex_profile_metrics,
     )
 
     # Full feature set covering all raw aggregates, derived metrics, distance features
@@ -3977,6 +4060,8 @@ def _compute_pca() -> dict:
         "net_gex", "total_call_gex", "total_put_gex",
         # Regime / sentiment
         "sentiment", "gex_ratio",
+        # GEX profile
+        "gex_total_pct", "gex_above_pct", "gex_above_call_pct", "gex_profile_combined",
         # Key strike derived
         "kcs", "dominance",
         "key_call_gex", "key_put_gex",
@@ -4008,6 +4093,8 @@ def _compute_pca() -> dict:
     FEATURE_GROUPS = {
         "net_gex": "GEX", "total_call_gex": "GEX", "total_put_gex": "GEX",
         "sentiment": "Regime", "gex_ratio": "Regime",
+        "gex_total_pct": "GEX Profile", "gex_above_pct": "GEX Profile",
+        "gex_above_call_pct": "GEX Profile", "gex_profile_combined": "GEX Profile",
         "kcs": "Key Strike", "dominance": "Key Strike",
         "key_call_gex": "Key Strike", "key_put_gex": "Key Strike",
         "key_call_oi": "Key Strike", "key_put_oi": "Key Strike",
@@ -4097,6 +4184,16 @@ def _compute_pca() -> dict:
         flip = calculate_flip_level(strikes)
         raw = calculate_raw_aggregates(strikes)
 
+        # GEX profile features
+        profile = calculate_gex_profile_metrics(strikes, uprice)
+        gex_total_pct = 0
+        gex_profile_combined = 0
+        if ntime and ntime >= 935 and profile["total_abs_gex"] > 0:
+            gex_total_pct = pct_rank(profile["total_abs_gex"], get_stats_cache(ntime).get("total_abs_gex", []))
+            gex_profile_combined = round(
+                (gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2
+            )
+
         # Distance features
         key_strike = key_stats["key_strike"] or uprice
         dist_to_key = abs(uprice - key_strike)
@@ -4117,6 +4214,10 @@ def _compute_pca() -> dict:
             "total_put_gex": total_gex_vals["total_put_gex"],
             "sentiment": sentiment,
             "gex_ratio": gex_ratio,
+            "gex_total_pct": gex_total_pct,
+            "gex_above_pct": profile["gex_above_pct"],
+            "gex_above_call_pct": profile["gex_above_call_pct"],
+            "gex_profile_combined": gex_profile_combined,
             "kcs": kcs,
             "dominance": dominance,
             "key_call_gex": key_stats["key_call_gex"],
@@ -5137,14 +5238,12 @@ def _load_hmm() -> tuple:
 
 def _snap_to_hmm_row(snap: dict) -> list:
     """Convert a summarised snapshot dict to a 5-feature HMM input row."""
-    uprice = snap.get("uprice") or 0
-    key = snap.get("key_strike") or uprice
     return [
-        (snap.get("net_gex") or 0) / 1e9,
+        snap.get("dominance") or 0,
+        (snap.get("key2_call_vol") or 0) / 1e3,
+        (snap.get("key_call_vol") or 0) / 1e3,
         snap.get("kcs") or 0,
-        snap.get("sentiment_pct") or 50,
-        abs(uprice - key),
-        (snap.get("total_put_vol") or 0) / 1e3,
+        (snap.get("total_put_gex") or 0) / 1e9,
     ]
 
 
@@ -6022,7 +6121,7 @@ def available_dates() -> list:
     """Return sorted list of ISO date strings that have GEX data in the DB."""
     with _db() as con:
         rows = con.execute(
-            "SELECT DISTINCT ndate FROM snapshot ORDER BY ndate"
+            "SELECT DISTINCT ndate FROM gex_strike_window WHERE symbol='SPX' AND source='gex' ORDER BY ndate"
         ).fetchall()
     dates = []
     for r in rows:
@@ -6109,6 +6208,7 @@ def load_gex_snapshot(date_iso: str, ntime: int, symbol: str = "SPX") -> dict | 
         flip = calculate_flip_level(strikes)
     return {
         "uprice": price,
+        "ntime": ntime,
         "data": strikes,
         "sentiment": calculate_sentiment(strikes),
         "gex_ratio": calculate_gex_ratio(strikes),
@@ -6169,6 +6269,7 @@ def load_live_snapshot(date_iso: str, ntime: int) -> dict | None:
         flip = calculate_flip_level(strikes)
     return {
         "uprice": price,
+        "ntime": ntime,
         "data": strikes,
         "sentiment": calculate_sentiment(strikes),
         "gex_ratio": calculate_gex_ratio(strikes),
@@ -6208,37 +6309,59 @@ def summarise_snapshot(data: dict) -> dict:
         key_put_oi = data.get("key_put_oi") or 0
         key_call_vol = data.get("key_call_vol") or 0
         key_put_vol = data.get("key_put_vol") or 0
-        return {
-            "uprice": data.get("uprice", 0),
-            "net_gex": data.get("net_gex", 0),
-            "call_gex": data.get("total_call_gex", 0),
-            "put_gex": data.get("total_put_gex", 0),
-            "sentiment_pct": data.get("sentiment", 50),
-            "gex_ratio": data.get("gex_ratio", 0),
-            "kcs": data.get("kcs", 0),
-            "dominance": data.get("dominance", 0),
-            "key_strike": data.get("key_strike", 0),
-            "key_call_gex": key_call_gex,
-            "key_put_gex": key_put_gex,
-            "key_net_gex": key_call_gex - key_put_gex,
-            "total_call_oi": data.get("total_call_oi", 0),
-            "total_put_oi": data.get("total_put_oi", 0),
-            "key_call_oi": key_call_oi,
-            "key_put_oi": key_put_oi,
-            "key_net_oi": key_call_oi - key_put_oi,
-            "total_call_vol": data.get("total_call_vol", 0),
-            "total_put_vol": data.get("total_put_vol", 0),
-            "key_call_vol": key_call_vol,
-            "key_put_vol": key_put_vol,
-            "key_vol_net": key_call_vol - key_put_vol,
-            "key2_strike": data.get("key2_strike", 0),
-            "key2_abs": data.get("key2_abs", 0),
-            "key2_call_vol": data.get("key2_call_vol", 0),
-            "key2_put_vol": data.get("key2_put_vol", 0),
-            "flip": data.get("flip", 0),
-            "hmm_state": data.get("hmm_state", 0),
-            "hmm_label": data.get("hmm_label", None)
-        }
+    from controllers.gex_calculations import calculate_gex_profile_metrics
+    uprice = data.get("uprice", 0)
+    profile = calculate_gex_profile_metrics(data.get("data") or [], uprice)
+    ntime = data.get("ntime")
+    in_market = ntime and ntime >= 935
+    gex_total_pct = 0
+    gex_profile_combined = 0
+    if in_market and profile["total_abs_gex"] > 0:
+        gex_total_pct = pct_rank(profile["total_abs_gex"], get_stats_cache(ntime).get("total_abs_gex", []))
+        gex_profile_combined = round(
+            (gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2
+        )
+    gex_profile_str = f"{gex_total_pct} / {profile['gex_above_pct']}A / {profile['gex_above_call_pct']}C"
+    if not in_market:
+        gex_profile_str = "0 / 0A / 0C"
+    return {
+        "uprice": data.get("uprice", 0),
+        "net_gex": data.get("net_gex", 0),
+        "call_gex": data.get("total_call_gex", 0),
+        "put_gex": data.get("total_put_gex", 0),
+        "sentiment_pct": data.get("sentiment", 50),
+        "gex_ratio": data.get("gex_ratio", 0),
+        "kcs": data.get("kcs", 0),
+        "dominance": data.get("dominance", 0),
+        "key_strike": data.get("key_strike", 0),
+        "key_call_gex": key_call_gex,
+        "key_put_gex": key_put_gex,
+        "key_net_gex": key_call_gex - key_put_gex,
+        "total_call_oi": data.get("total_call_oi", 0),
+        "total_put_oi": data.get("total_put_oi", 0),
+        "key_call_oi": key_call_oi,
+        "key_put_oi": key_put_oi,
+        "key_net_oi": key_call_oi - key_put_oi,
+        "total_call_vol": data.get("total_call_vol", 0),
+        "total_put_vol": data.get("total_put_vol", 0),
+        "key_call_vol": key_call_vol,
+        "key_put_vol": key_put_vol,
+        "key_vol_net": key_call_vol - key_put_vol,
+        "key2_strike": data.get("key2_strike", 0),
+        "key2_abs": data.get("key2_abs", 0),
+        "key2_call_vol": data.get("key2_call_vol", 0),
+        "key2_put_vol": data.get("key2_put_vol", 0),
+        "flip": data.get("flip", 0),
+        "hmm_state": data.get("hmm_state", 0),
+        "hmm_label": data.get("hmm_label", None),
+        "gex_total_pct": gex_total_pct,
+        "gex_above_pct": profile["gex_above_pct"],
+        "gex_above_call_pct": profile["gex_above_call_pct"],
+        "gex_below_put_pct": profile["gex_below_put_pct"],
+        "gex_profile_combined": gex_profile_combined,
+        "gex_profile": gex_profile_str,
+        "total_abs_gex": profile["total_abs_gex"],
+    }
     
     # Fallback: calculate from raw data
     rows   = data.get("data") or []
@@ -6285,8 +6408,22 @@ def summarise_snapshot(data: dict) -> dict:
     pos_bars = sum(1 for r in window_rows if (r.get("net", 0) or 0) > 0)
     sentiment_pct = round(pos_bars / len(window_rows) * 100) if window_rows else 50
     # Use corrected GEX ratio calculation
-    from controllers.gex_calculations import calculate_gex_ratio
+    from controllers.gex_calculations import calculate_gex_ratio, calculate_gex_profile_metrics
     gex_ratio = calculate_gex_ratio(window_rows)
+
+    profile = calculate_gex_profile_metrics(window_rows, uprice)
+    ntime = data.get("ntime")
+    in_market = ntime and ntime >= 935
+    gex_total_pct = 0
+    gex_profile_combined = 0
+    if in_market and profile["total_abs_gex"] > 0:
+        gex_total_pct = pct_rank(profile["total_abs_gex"], get_stats_cache(ntime).get("total_abs_gex", []))
+        gex_profile_combined = round(
+            (gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2
+        )
+    gex_profile_str = f"{gex_total_pct} / {profile['gex_above_pct']}A / {profile['gex_above_call_pct']}C"
+    if not in_market:
+        gex_profile_str = "0 / 0A / 0C"
 
     snap = {
         "uprice": uprice, "net_gex": net, "call_gex": cg, "put_gex": pg,
@@ -6294,6 +6431,13 @@ def summarise_snapshot(data: dict) -> dict:
         "total_call_oi": total_call_oi, "total_put_oi": total_put_oi,
         "total_call_vol": total_call_vol, "total_put_vol": total_put_vol,
         "sentiment_pct": sentiment_pct, "gex_ratio": gex_ratio,
+        "gex_total_pct": gex_total_pct,
+        "gex_above_pct": profile["gex_above_pct"],
+        "gex_above_call_pct": profile["gex_above_call_pct"],
+        "gex_below_put_pct": profile["gex_below_put_pct"],
+        "gex_profile_combined": gex_profile_combined,
+        "gex_profile": gex_profile_str,
+        "total_abs_gex": profile["total_abs_gex"],
     }
     snap.update(_compute_key_strike_stats(window_rows, uprice))
     return snap
@@ -7567,43 +7711,14 @@ def classify_gex_day(date_iso: str, spx_df: pd.DataFrame) -> dict:
 
 _STATS_CACHE: dict = {}    # {ntime: {metric: sorted_list}}
 _HISTORY_CACHE = {}  # {ntime: {metric: [values in date order], "dates": [...]}}
-_STATS_CACHE_METRICS = ["net_gex", "call_gex", "put_gex", "call_oi", "put_oi", "call_vol", "put_vol", "kcs", "dominance", "sentiment", "gex_ratio"]
+_STATS_CACHE_METRICS = ["net_gex", "call_gex", "put_gex", "call_oi", "put_oi", "call_vol", "put_vol", "kcs", "dominance", "sentiment", "gex_ratio", "total_abs_gex"]
 
 
 def _snapshot_computed_stats(date_iso: str, ntime: int) -> dict | None:
-    """Load a histgex snapshot and compute the same 40-strike window stats as the API.
-    
-    First tries to read from flat columns in snapshot (backfilled values).
-    Falls back to JSON computation if flat columns are NULL.
-    """
-    import sqlite3
+    """Load a histgex snapshot and compute the same 40-strike window stats as the API."""
     ndate = int(date_iso.replace("-", ""))
     
-    # Try to read from flat columns first
-    with _db() as con:
-        row = con.execute(
-            "SELECT net_gex, total_call_gex, total_put_gex, total_call_oi, total_put_oi, "
-            "total_call_vol, total_put_vol, kcs, dominance, sentiment, gex_ratio "
-            "FROM snapshot WHERE ndate=? AND ntime=? AND symbol='SPX'",
-            (ndate, ntime)
-        ).fetchone()
-    
-    if row and row[0] is not None:  # net_gex is not NULL, use flat columns
-        return {
-            "net_gex": row[0],
-            "call_gex": row[1],
-            "put_gex": row[2],
-            "call_oi": row[3],
-            "put_oi": row[4],
-            "call_vol": row[5],
-            "put_vol": row[6],
-            "kcs": row[7],
-            "dominance": row[8],
-            "sentiment": row[9],
-            "gex_ratio": row[10],
-        }
-    
-    # Fall back to JSON computation
+    # Compute from the raw gex_strike_window JSON
     raw = load_gex_snapshot(date_iso, ntime)
     if not raw:
         return None
@@ -7629,6 +7744,8 @@ def _snapshot_computed_stats(date_iso: str, ntime: int) -> dict | None:
     from controllers.gex_calculations import calculate_gex_ratio
     gex_ratio = calculate_gex_ratio(rows)
 
+    total_abs_gex = sum((abs(r.get("cg", 0) or 0) + abs(r.get("pg", 0) or 0)) for r in rows)
+
     return {
         "net_gex":  sum(net_gex),
         "call_gex": sum(call_gex),
@@ -7637,6 +7754,7 @@ def _snapshot_computed_stats(date_iso: str, ntime: int) -> dict | None:
         "put_oi":   sum(r.get("poi", 0) or 0 for r in rows),
         "call_vol": sum(r.get("cvol", 0) or 0 for r in rows),
         "put_vol":  sum(r.get("pvol", 0) or 0 for r in rows),
+        "total_abs_gex": total_abs_gex,
         "kcs":      ks.get("kcs", 0.0),
         "dominance": ks.get("key_dominance_pct", 0.0),
         "sentiment": sentiment_pct,
@@ -12612,6 +12730,7 @@ if __name__ == "__main__":
     # _migrate_to_snapshot()  # Already run manually
     # _ensure_snapshot_table()  # REMOVED: snapshot table no longer used
     _ensure_live_analysis_table()
+    _ensure_gex_profile_table()
     _ensure_spx_ohlc_table()
     _ensure_magnet_days_table()
     _ensure_ml_labels_current()

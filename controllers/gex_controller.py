@@ -17,7 +17,8 @@ from controllers.gex_calculations import (
     calculate_key_strike_stats,
     calculate_total_oi_and_vol,
     calculate_total_gex,
-    calculate_flip_level
+    calculate_flip_level,
+    calculate_gex_profile_metrics
 )
 from dao.database import get_connection
 
@@ -105,6 +106,24 @@ class GexController(BaseController):
                 values = net_gex_history_cache[lookup_time]
                 return round(sum(value <= current_value for value in values) / len(values) * 100, 1) if values else None
 
+            total_abs_gex_history_cache = {}
+
+            def total_abs_gex_percentile_for_time(snapshot_time, current_value):
+                if snapshot_time not in total_abs_gex_history_cache:
+                    with get_connection() as con:
+                        history_rows = con.execute(
+                            "SELECT total_abs_gex FROM gex_profile_metrics "
+                            "WHERE ndate>=? AND ndate<? AND ntime>=? AND ntime<=? "
+                            "AND symbol='SPX' AND source='gex'",
+                            (cutoff_ndate, ndate, snapshot_time - 30, snapshot_time + 30),
+                        ).fetchall()
+                    total_abs_gex_history_cache[snapshot_time] = [
+                        total_abs for (total_abs,) in history_rows
+                        if total_abs is not None
+                    ]
+                values = total_abs_gex_history_cache[snapshot_time]
+                return round(sum(value <= current_value for value in values) / len(values) * 100, 1) if values else None
+
             snapshots = []
             for row in rows:
                 ndate, ntime, symbol, src, price, data, hmm_label = row
@@ -128,6 +147,17 @@ class GexController(BaseController):
                 is_premarket = ntime < 935 or ntime > 1555
                 net_gex_percentile = net_gex_percentile_for_time(ntime, net_gex)
                 net_gex_condition = "Positive GEX" if net_gex >= 0 else "Negative GEX"
+
+                # GEX profile: total percentile, % above spot, % call within above
+                profile = calculate_gex_profile_metrics(strikes, price)
+                if is_premarket:
+                    gex_total_pct = 0
+                    gex_profile_combined = 0
+                    gex_profile = "0 / 0A / 0C"
+                else:
+                    gex_total_pct = total_abs_gex_percentile_for_time(ntime, profile["total_abs_gex"]) or 0
+                    gex_profile_combined = round((gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2)
+                    gex_profile = f"{gex_total_pct} / {profile['gex_above_pct']}A / {profile['gex_above_call_pct']}C"
                 
                 snapshots.append({
                     "ndate": ndate,
@@ -162,7 +192,13 @@ class GexController(BaseController):
                     "hmm_label": hmm_label,
                     "net_gex_condition": net_gex_condition,
                     "net_gex_percentile": net_gex_percentile,
-                    "flip": flip
+                    "flip": flip,
+                    "gex_profile": gex_profile,
+                    "gex_total_pct": gex_total_pct,
+                    "gex_above_pct": profile["gex_above_pct"],
+                    "gex_above_call_pct": profile["gex_above_call_pct"],
+                    "gex_below_put_pct": profile["gex_below_put_pct"],
+                    "gex_profile_combined": gex_profile_combined
                 })
             
             return BaseController.json_response({

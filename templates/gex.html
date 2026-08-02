@@ -251,6 +251,7 @@
       ['cVol', 'Total call volume'],
       ['pVol', 'Total put volume'],
       ['Flip', 'GEX flip point (price where net GEX crosses zero)'],
+      ['Profile', 'GEX profile: total percentile / % above S / % call of above. Pre-market 0/0/0.'],
       ['Key', 'Key strike (highest absolute GEX)'],
       ['K-cGEX', 'Call GEX at key strike'],
       ['K-pGEX', 'Put GEX at key strike'],
@@ -264,8 +265,8 @@
       ['K2-pVol', 'Put volume at secondary key strike'],
     ];
 
-    // Col indices: 0-10 = base, 11-17 = key, 18-21 = key2    
-    const COL_CLASS = ['','','','','','','','','','','','','col-key','col-key','col-key','col-key','col-key','col-key','col-key','col-key2','col-key2','col-key2','col-key2'];
+    // Col indices: 0-10 = base, 11-17 = key, 18-21 = key2
+    const COL_CLASS = ['','','','','','','','','','','','','','col-key','col-key','col-key','col-key','col-key','col-key','col-key','col-key','col-key2','col-key2','col-key2','col-key2'];
     function buildHeader() {
       return '<thead><tr>' +
         HEADERS.map(([label, tip], i) =>
@@ -301,6 +302,7 @@
         '<td>' + fmtBig(row.total_call_vol, suffixes.total_call_vol) + '</td>' +
         '<td>' + fmtBig(row.total_put_vol, suffixes.total_put_vol) + '</td>' +
         '<td>' + fmtNum(row.flip, 0) + '</td>' +
+        '<td>' + (row.gex_profile || '0 / 0A / 0C') + '</td>' +
         '<td' + k + '>' + (row.key_strike ?? '--') + '</td>' +
         '<td class="col-key"' + cls(row.key_call_gex) + '>' + fmtBig(row.key_call_gex, suffixes.key_call_gex) + '</td>' +
         '<td class="col-key"' + cls(-(row.key_put_gex || 0)) + '>' + fmtBig(row.key_put_gex, suffixes.key_put_gex) + '</td>' +

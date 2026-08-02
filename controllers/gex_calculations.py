@@ -300,3 +300,55 @@ def calculate_flip_level(strikes):
         prev_strike = r["strike"]
     
     return None
+
+
+def calculate_gex_profile_metrics(strikes, uprice):
+    """Calculate GEX profile split above/below the spot with proximity decay.
+
+    Uses the same exp(-distance/25) weighting as KCS and dominance. Returns the
+    raw total absolute GEX and the percentage splits needed for the snapshots
+    table and ML features.
+    """
+    if not strikes or not uprice:
+        return {
+            "total_abs_gex": 0,
+            "gex_above_pct": 0,
+            "gex_above_call_pct": 0,
+            "gex_below_put_pct": 0,
+        }
+
+    total_abs_gex = 0.0
+    weighted_total = 0.0
+    above_abs = 0.0
+    above_call_abs = 0.0
+    below_abs = 0.0
+    below_put_abs = 0.0
+
+    for r in strikes:
+        strike = r.get("strike")
+        if strike is None:
+            continue
+        w = math.exp(-abs(strike - uprice) / 25.0)
+        cg = abs(r.get("cg", 0) or 0)
+        pg = abs(r.get("pg", 0) or 0)
+        net_abs = cg + pg
+        total_abs_gex += net_abs
+        weighted = net_abs * w
+        weighted_total += weighted
+        if strike >= uprice:
+            above_abs += weighted
+            above_call_abs += cg * w
+        else:
+            below_abs += weighted
+            below_put_abs += pg * w
+
+    gex_above_pct = round(above_abs / weighted_total * 100, 1) if weighted_total else 0
+    gex_above_call_pct = round(above_call_abs / above_abs * 100, 1) if above_abs else 0
+    gex_below_put_pct = round(below_put_abs / below_abs * 100, 1) if below_abs else 0
+
+    return {
+        "total_abs_gex": total_abs_gex,
+        "gex_above_pct": gex_above_pct,
+        "gex_above_call_pct": gex_above_call_pct,
+        "gex_below_put_pct": gex_below_put_pct,
+    }
