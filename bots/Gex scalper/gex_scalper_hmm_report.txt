@@ -1,0 +1,143 @@
+Report generated: 2026-08-04T13:02:39
+Bot folder: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\Gex scalper
+Position log: positions - backtest.csv
+Config file(s): ['Entry_Scanner_v1 (1).csv']
+
+Trades analyzed: 75
+HMM match coverage: 75/75 (100%)
+Net GEX match coverage: 75/75 (100%)
+VIX match coverage: 75/75 (100%)
+Trades with a cross-bot overlap flag: 0/75
+
+========================================================================================================================
+Gex scalper: trades with HMM + direct Net GEX + VIX at entry
+========================================================================================================================
+Date         Time     Type                    P/L  Return%  HMM ntime HMM Regime                Net GEX    Pct Condition         VIX Overlap 
+2026-01-02   13:30:00 ironbutterfly          -555   -68.9%       1330 Negative Volatile         -18.21B    9.7 Negative GEX    14.81         
+2026-01-08   13:30:00 ironbutterfly           330    52.0%       1330 Negative Trending          -5.33B   40.7 Negative GEX    15.46         
+2026-01-09   13:30:00 ironbutterfly           347    42.8%       1330 Positive Weakening        +29.41B   86.9 Positive GEX    14.50         
+2026-01-14   13:30:00 ironbutterfly          -536   -80.6%       1330 Negative Volatile         -22.45B    3.4 Negative GEX    17.51         
+2026-01-16   13:30:00 ironbutterfly          -639   -88.8%       1330 Negative Volatile          +3.60B   53.8 Positive GEX    15.50         
+2026-01-21   13:30:00 ironbutterfly          -540   -87.8%       1330 Negative Trending          -8.53B   26.2 Negative GEX    18.78         
+2026-01-22   13:30:00 ironbutterfly           343    42.9%       1330 Positive Weakening        +24.88B   82.8 Positive GEX    15.47         
+2026-01-29   13:30:00 ironbutterfly           -50    -9.1%       1330 Negative Trending          -6.88B   36.6 Negative GEX    17.57         
+2026-02-03   13:30:00 ironbutterfly           -35    -8.5%       1330 Negative Trending         -16.08B   12.4 Negative GEX    19.26         
+2026-02-04   13:30:00 ironbutterfly           -40    -9.6%       1330 Negative Volatile         -22.29B    4.1 Negative GEX    20.26         
+2026-02-11   13:30:00 ironbutterfly           303    46.6%       1330 Negative Trending          -2.60B   45.5 Negative GEX    17.58         
+2026-02-12   13:30:00 ironbutterfly           130    34.2%       1330 Negative Trending         -19.42B    8.3 Negative GEX    20.54         
+2026-02-13   13:30:00 ironbutterfly           138    31.7%       1330 Negative Volatile         -13.86B   15.2 Negative GEX    18.97         
+2026-02-19   13:30:00 ironbutterfly          -115   -25.3%       1330 Negative Trending          -4.55B   43.4 Negative GEX    20.87         
+2026-02-23   13:30:00 ironbutterfly           305    57.6%       1330 Negative Trending          -8.28B   29.0 Negative GEX    20.61         
+2026-02-24   13:30:00 ironbutterfly          -317   -39.9%       1330 Positive Weakening         +8.66B   60.7 Positive GEX    19.63         
+2026-02-26   13:30:00 ironbutterfly           143    29.2%       1330 Negative Trending         -11.26B   22.1 Negative GEX    19.99         
+2026-03-02   13:30:00 ironbutterfly          -200   -42.1%       1330 Negative Trending          -1.79B   46.2 Negative GEX    21.06         
+2026-03-04   13:30:00 ironbutterfly            95    17.6%       1330 Positive Weakening         +9.74B   61.4 Positive GEX    20.75         
+2026-03-10   13:30:00 ironbutterfly           -26    -5.1%       1330 Positive Weakening        +15.18B   71.7 Positive GEX    22.23         
+2026-03-11   13:30:00 ironbutterfly            -7    -1.8%       1330 Negative Trending          -4.76B   41.4 Negative GEX    24.61         
+2026-03-16   13:30:00 ironbutterfly           -22    -4.8%       1330 Positive Stable            +1.77B   50.3 Positive GEX    24.10         
+2026-04-06   13:30:00 ironbutterfly           115    24.5%       1330 Positive Stable           +11.35B   62.8 Positive GEX    24.29         
+2026-04-08   13:30:00 ironbutterfly           330    52.0%       1330 Positive Weakening        +30.93B   88.3 Positive GEX    21.27         
+2026-04-09   13:30:00 ironbutterfly           350    55.6%       1330 Positive Weakening        +38.38B   93.1 Positive GEX    19.80         
+2026-04-10   13:30:00 ironbutterfly           480   106.7%       1330 Positive Weakening        +15.16B   71.0 Positive GEX    20.21         
+2026-04-13   13:30:00 ironbutterfly          -588   -74.4%       1330 Positive Weakening        +14.89B   70.3 Positive GEX    19.61         
+2026-04-14   13:30:00 ironbutterfly           -68    -9.5%       1330 Positive Stable           +48.20B   98.6 Positive GEX    18.39         
+2026-04-17   13:30:00 ironbutterfly           390    75.0%       1330 Positive Weakening        +38.59B   93.8 Positive GEX    17.53         
+2026-04-22   13:30:00 ironbutterfly           300    45.1%       1330 Positive Weakening        +17.31B   73.8 Positive GEX    19.30         
+2026-04-24   13:30:00 ironbutterfly           400    87.9%       1330 Positive Weakening        +24.76B   82.1 Positive GEX    18.74         
+2026-04-30   13:30:00 ironbutterfly          -430   -74.1%       1330 Positive Weakening        +20.21B   75.2 Positive GEX    17.37         
+2026-05-01   13:30:00 ironbutterfly           308    47.8%       1330 Positive Weakening        +52.45B   99.3 Positive GEX    16.69         
+2026-05-04   13:30:00 ironbutterfly          -190   -33.9%       1330 Negative Volatile          -6.40B   38.6 Negative GEX    18.11         
+2026-05-07   13:30:00 ironbutterfly          -222   -41.9%       1330 Positive Weakening         +0.15B   49.0 Positive GEX    17.46         
+2026-05-08   13:30:00 ironbutterfly           575    88.5%       1330 Positive Stable           +45.68B   97.9 Positive GEX    17.37         
+2026-05-11   13:30:00 ironbutterfly           -72    -9.1%       1330 Positive Weakening        +27.28B   85.5 Positive GEX    18.06         
+2026-05-12   13:30:00 ironbutterfly          -170   -23.3%       1330 Negative Volatile         -11.74B   20.0 Negative GEX    18.35         
+2026-05-13   13:30:00 ironbutterfly          -132   -18.2%       1330 Positive Stable           +41.51B   95.9 Positive GEX    17.98         
+2026-05-14   13:30:00 ironbutterfly          -372   -56.8%       1330 Positive Stable           +36.42B   91.7 Positive GEX    17.55         
+2026-05-15   13:30:00 ironbutterfly            60     9.8%       1330 Negative Volatile          -8.96B   24.1 Negative GEX    17.83         
+2026-05-18   13:30:00 ironbutterfly           -30    -4.8%       1330 Negative Volatile         -12.78B   19.3 Negative GEX    18.27         
+2026-05-19   13:30:00 ironbutterfly           -10    -1.6%       1330 Negative Volatile          -6.45B   37.9 Negative GEX    17.95         
+2026-05-20   13:30:00 ironbutterfly            93    19.8%       1330 Positive Weakening        +26.34B   84.8 Positive GEX    17.58         
+2026-05-22   13:30:00 ironbutterfly           300    56.1%       1330 Positive Stable           +36.63B   92.4 Positive GEX    17.39         
+2026-05-26   13:30:00 ironbutterfly           353    52.3%       1330 Positive Weakening        +14.05B   67.6 Positive GEX    17.19         
+2026-05-27   13:30:00 ironbutterfly          -395   -59.4%       1330 Positive Weakening         +6.54B   57.2 Positive GEX    16.77         
+2026-05-28   13:30:00 ironbutterfly           -95   -13.0%       1330 Positive Weakening        +38.80B   94.5 Positive GEX    15.82         
+2026-05-29   13:30:00 ironbutterfly           350    53.8%       1330 Positive Weakening        +43.53B   97.2 Positive GEX    15.27         
+2026-06-01   13:30:00 ironbutterfly           375    53.6%       1330 Positive Stable           +31.29B   89.0 Positive GEX    15.96         
+2026-06-02   13:30:00 ironbutterfly           328    41.8%       1330 Positive Weakening        +13.36B   66.9 Positive GEX    16.05         
+2026-06-04   13:30:00 ironbutterfly          -510   -65.4%       1330 Negative Volatile          +7.20B   59.3 Positive GEX    15.40         
+2026-06-05   13:30:00 ironbutterfly           310    72.1%       1330 Negative Volatile         -38.12B    1.4 Negative GEX    18.40         
+2026-06-08   13:30:00 ironbutterfly            58    11.5%       1330 Negative Volatile         -16.80B   11.7 Negative GEX    18.43         
+2026-06-09   13:30:00 ironbutterfly            30     8.4%       1330 Negative Trending         -15.21B   13.1 Negative GEX    20.93         
+2026-06-10   13:30:00 ironbutterfly           190    55.9%       1330 Negative Trending         -14.11B   14.5 Negative GEX    21.61         
+2026-06-11   13:30:00 ironbutterfly           -30    -8.3%       1330 Negative Trending          -7.77B   31.0 Negative GEX    20.75         
+2026-06-15   13:30:00 ironbutterfly           300    42.2%       1330 Positive Weakening        +24.62B   81.4 Positive GEX    16.09         
+2026-06-18   13:30:00 ironbutterfly           315    55.8%       1330 Positive Stable            +4.20B   55.2 Positive GEX    16.70         
+2026-06-22   13:30:00 ironbutterfly          -495   -80.5%       1330 Positive Stable            -6.37B   39.3 Negative GEX    17.23         
+2026-06-26   13:30:00 ironbutterfly            25     5.6%       1330 Negative Volatile          -6.70B   37.2 Negative GEX    18.74         
+2026-06-30   13:30:00 ironbutterfly            13     1.9%       1330 Positive Stable           +41.29B   95.2 Positive GEX    16.67         
+2026-07-02   13:30:00 ironbutterfly          -345   -63.3%       1330 Negative Volatile          -8.31B   28.3 Negative GEX    16.80         
+2026-07-06   13:30:00 ironbutterfly           308    41.6%       1330 Positive Weakening        +25.30B   83.4 Positive GEX    15.89         
+2026-07-07   13:30:00 ironbutterfly          -445   -53.9%       1330 Negative Trending          -4.70B   42.1 Negative GEX    15.66         
+2026-07-08   13:30:00 ironbutterfly           -67   -11.6%       1330 Negative Volatile          -8.86B   24.8 Negative GEX    16.69         
+2026-07-09   13:30:00 ironbutterfly           303    37.0%       1330 Positive Weakening        +27.72B   86.2 Positive GEX    16.00         
+2026-07-13   13:30:00 ironbutterfly           305    52.1%       1330 Negative Volatile          -8.84B   25.5 Negative GEX    16.68         
+2026-07-14   13:30:00 ironbutterfly          -147   -20.9%       1330 Positive Weakening        +11.79B   64.8 Positive GEX    16.41         
+2026-07-17   13:30:00 ironbutterfly           425    75.9%       1330 Negative Volatile         -41.48B    0.7 Negative GEX    17.74         
+2026-07-21   13:30:00 ironbutterfly           318    48.2%       1330 Positive Weakening        +14.38B   69.0 Positive GEX    17.10         
+2026-07-22   13:30:00 ironbutterfly          -618   -88.9%       1330 Positive Weakening        +11.61B   64.1 Positive GEX    16.80         
+2026-07-23   13:30:00 ironbutterfly           300    67.4%       1330 Negative Trending         -17.11B   10.3 Negative GEX    19.22         
+2026-07-24   13:30:00 ironbutterfly           305    48.4%       1330 Negative Volatile          -0.47B   47.6 Negative GEX    17.97         
+2026-07-27   13:30:00 ironbutterfly           305    59.2%       1330 Negative Trending          -7.29B   33.1 Negative GEX    19.61         
+
+========================================================================================================================
+Performance by HMM regime at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Negative Trending          17          614         36      52.9%
+Negative Volatile          19        -1466        -77      42.1%
+Positive Stable            11          604         55      54.5%
+Positive Weakening         28         2786        100      64.3%
+
+========================================================================================================================
+Performance by direct Net GEX sign at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Positive GEX               40         2736         68      60.0%
+Negative GEX               35         -198         -6      48.6%
+
+========================================================================================================================
+Performance by Net GEX percentile bucket at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+0-25                       17          351         21      58.8%
+25-50                      19         -771        -41      36.8%
+50-75                      17         -958        -56      47.1%
+75-100                     22         3916        178      72.7%
+
+========================================================================================================================
+Performance by VIX at entry (generic buckets - not yet tuned for this bot)
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+0-15                        2         -208       -104      50.0%
+15-18                      39         1192         31      56.4%
+18-20                      19          319         17      52.6%
+20-22                      11         1175        107      63.6%
+>=22                        4           60         15      25.0%
+
+Total P/L: $2,538
+
+========================================================================================================================
+Filter simulations: HMM regimes
+========================================================================================================================
+Skip Negative Trending    -> kept 58 trades, P/L $   1924  (skipped $    614)
+Skip Negative Volatile    -> kept 56 trades, P/L $   4004  (skipped $  -1466)
+Skip Positive Stable      -> kept 64 trades, P/L $   1934  (skipped $    604)
+Skip Positive Weakening   -> kept 47 trades, P/L $   -248  (skipped $   2786)
+
+========================================================================================================================
+Filter simulations: direct Net GEX condition
+========================================================================================================================
+Trade only Positive GEX   -> 40 trades, P/L $   2736
+Trade only Negative GEX   -> 35 trades, P/L $   -198
+
+Enriched TSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\Gex scalper\gex_scalper_hmm_enriched_v3.tsv

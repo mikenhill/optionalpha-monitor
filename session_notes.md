@@ -1,5 +1,75 @@
 # Session Notes
 
+## 2026-08-04
+
+### Active Work
+
+Verify the v3 time-of-day HMM regime logic in `gex_viewer.py`, confirm the v2 bot enrichment and analysis remains valid, and provide a standalone test harness plus a chronological train/test split tool.
+
+### Changes Made
+
+1. **Created `machine_learning_python/CODE/hmm_test_harness.py`**
+   - Standalone script that loads the live trained HMM from `gex.db`, recomputes the 6 HMM features using `controllers.gex_calculations`, and runs the same online prefix Viterbi decode used by `gex_viewer`.
+   - `--ndate YYYYMMDD --verbose` prints raw features, residual, scaled row, predicted state, predicted label, and stored `gex_strike_window` label for each snapshot.
+   - Full run verified **2122/2122 stored HMM labels (100%)** for `ntime >= 935`.
+
+2. **Created `machine_learning_python/CODE/hmm_train_test_split.py`**
+   - Chronological 70/30 train/test split on the 146 RTH days.
+   - Retrains a 4-state GaussianHMM from scratch on the train set and decodes the test set.
+   - Test set matches stored gex labels at **60.52%** and shows a heavily Negative Volatile / Negative Trending test distribution.
+
+3. **Updated `machine_learning_python/HMM_VERIFICATION_PLAN.md`**
+   - Documents the reset from re-using legacy mlp HMM scripts to the standalone harness approach.
+   - Records the 100% parity result, the `>=930` vs `>=935` threshold inconsistency, and the user decisions on the 7 design questions.
+
+4. **Removed `machine_learning_python/CODE/1_Unsupervised/hmm_verify_gex_viewer.py`**
+   - Discarded the first-pass mlp verification script after switching to the standalone harness for speed and clarity.
+
+### Key Findings
+
+- **HMM logic is valid and reproducible:** the stored labels are exactly reproduced from the stored model and raw strike windows.
+- **HMM is not robust out-of-sample:** a model trained on the first 70% of days disagrees with the full-data labels on ~40% of test snapshots. Regime definitions are data-dependent.
+- **The `>=930` vs `>=935` ntime mismatch is not a correctness bug.** Training includes the first 5 minutes of RTH; the backfill that writes `hmm_label` starts at 935. The harness uses 935 to match stored labels.
+- **v2 bot enrichment and `bot_trading_plan_v2_20260803.md` remain valid** for the current model (`hmm-v3-tod-20260803T164126Z`). No re-run is needed unless the HMM is retrained.
+
+### V3 Bot File Consistency & Root Cleanup
+
+1. **Renamed all v2 bot analysis artifacts to v3**
+   - `bot_trading_plan_v2_20260803.md` -> `bot_trading_plan_v3_20260803.md`
+   - `bots/*/analysis_*_v2_20260803.md` -> `bots/*/analysis_*_v3_20260803.md`
+   - `bots/*/Excluded-dates-v2.txt` -> `bots/*/Excluded-dates-v3.txt`
+   - `bots/Bocca/Bocca_v2.*` -> `bots/Bocca/Bocca_v3.*`
+   - `bots/*/*_hmm_enriched_retrained_v2.tsv` -> `bots/*/*_hmm_enriched_retrained_v3.tsv`
+
+2. **Updated the bot pipeline to produce v3 artifacts going forward**
+   - `scripts/analysis/analyze_bot_hmm.py` now writes `<slug>_hmm_enriched_v3.tsv`
+   - `scripts/analysis/re_enrich_bots.py` writes `<slug>_hmm_enriched_retrained_v3.tsv`
+   - `scripts/analysis/generate_bot_report.py` writes `analysis_<folder>_v3_<YYYYMMDD>.md`
+   - `run_bot_analysis.py` calls the three scripts from `scripts/analysis/`
+
+3. **Created `scripts/` subfolders and moved valid scripts out of the root**
+   - `scripts/analysis/` — `analyze_*.py`, `re_enrich_bots.py`, `generate_bot_report.py`, `orb60_*.py`, `*_analysis.py`, etc.
+   - `scripts/backfill/` — `backfill_*.py`, `recalc_*.py`, `populate_*.py`, `fix_*.py`, `remove_*.py`, `create_gex_*.py`, etc.
+
+4. **Removed root temp files**
+   - All `_tmp_*`, `_temp_*`, `_debug_*`, `.log`, `.pkl` and `tmp_filter_check.py`
+
+5. **Verified the new v3 pipeline end-to-end on `Gex scalper`**
+   - `python run_bot_analysis.py "Gex scalper"` produced:
+     - `gex_scalper_hmm_enriched_v3.tsv`
+     - `gex_scalper_hmm_enriched_retrained_v3.tsv`
+     - `analysis_Gex scalper_v3_20260804.md`
+
+### Pending Items
+
+1. Decide whether to align `_build_hmm_matrix` and `_backfill_hmm_labels_for_snapshot` to the same `ntime` threshold.
+2. Add `--show-aux` to `hmm_test_harness.py` to display SPX/VIX alongside each snapshot if desired.
+3. Add `--write-csv` to `hmm_test_harness.py` to save the per-snapshot comparison table.
+
+### Next Session
+
+- Decide whether the 60% out-of-sample agreement is acceptable for live trading, or whether to stabilise the HMM (e.g. longer look-back, fixed medians, or rolling retrain).
+
 ## Markdown files reference
 
 All markdown files in this project are indexed in `@G:\My Drive\Colab Notebooks\optionalpha-monitor\MASTER_MD_INDEX.md`.

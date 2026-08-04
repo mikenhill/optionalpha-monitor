@@ -1,0 +1,85 @@
+Report generated: 2026-08-03T17:57:26
+Bot folder: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60 Kirk\Kirk SPS
+Position log: positions - backtest.csv
+Config file(s): NONE FOUND
+
+Trades analyzed: 12
+HMM match coverage: 12/12 (100%)
+Net GEX match coverage: 12/12 (100%)
+VIX match coverage: 12/12 (100%)
+Trades with a cross-bot overlap flag: 3/12
+
+========================================================================================================================
+ORB-60 Kirk\Kirk SPS: trades with HMM + direct Net GEX + VIX at entry
+========================================================================================================================
+Date         Time     Type                    P/L  Return%  HMM ntime HMM Regime                Net GEX    Pct Condition         VIX Overlap 
+2026-03-06   10:37:00 shortputspread          165    12.4%       1030 Negative Volatile         -18.29B    5.5 Negative GEX    25.86         
+2026-03-10   10:35:00 shortputspread          175    13.2%       1030 Negative Trending          +4.96B   59.6 Positive GEX    23.45         
+2026-03-19   11:07:00 shortputspread          143    10.5%       1100 Negative Trending         -14.53B   10.3 Negative GEX    25.29         
+2026-03-24   10:43:00 shortputspread          255    20.5%       1030 Negative Trending          -6.25B   26.7 Negative GEX    26.70         
+2026-04-01   10:50:00 shortputspread          195    14.9%       1030 Positive Weakening        +13.78B   76.7 Positive GEX    24.13         
+2026-04-23   10:53:00 shortputspread         -485   -36.6%       1030 Negative Trending          +3.38B   56.2 Positive GEX    18.86         
+2026-04-24   10:47:00 shortputspread          180    13.6%       1030 Positive Weakening         +6.58B   63.7 Positive GEX    18.77         
+2026-05-07   10:41:00 shortputspread        -1325  -100.0%       1030 Positive Weakening        +24.78B   92.5 Positive GEX    17.14         
+2026-06-02   10:35:00 shortputspread          152    11.3%       1030 Negative Volatile          +1.31B   50.0 Positive GEX    16.05         
+2026-06-08   10:58:00 shortputspread        -1260   -94.5%       1030 Negative Volatile         -11.53B   13.7 Negative GEX    18.10 YES     
+2026-06-12   10:37:00 shortputspread          240    19.1%       1030 Negative Trending          +5.83B   61.0 Positive GEX    19.02 YES     
+2026-06-24   10:46:00 shortputspread         -503   -38.0%       1030 Negative Trending          -1.28B   42.5 Negative GEX    18.50 YES     
+
+========================================================================================================================
+Performance by HMM regime at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Negative Trending           6         -175        -29      66.7%
+Negative Volatile           3         -943       -314      66.7%
+Positive Weakening          3         -950       -317      66.7%
+
+========================================================================================================================
+Performance by direct Net GEX sign at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Positive GEX                7         -868       -124      71.4%
+Negative GEX                5        -1200       -240      60.0%
+
+========================================================================================================================
+Performance by Net GEX percentile bucket at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+0-25                        3         -952       -317      66.7%
+25-50                       2         -248       -124      50.0%
+50-75                       5          262         52      80.0%
+75-100                      2        -1130       -565      50.0%
+
+========================================================================================================================
+Performance by VIX at entry (generic buckets - not yet tuned for this bot)
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+15-18                       2        -1173       -586      50.0%
+18-20                       5        -1828       -366      40.0%
+>=22                        5          933        187     100.0%
+
+Total P/L: $-2,068
+
+========================================================================================================================
+Filter simulations: HMM regimes
+========================================================================================================================
+Skip Negative Trending    -> kept  6 trades, P/L $  -1893  (skipped $   -175)
+Skip Negative Volatile    -> kept  9 trades, P/L $  -1125  (skipped $   -943)
+Skip Positive Weakening   -> kept  9 trades, P/L $  -1118  (skipped $   -950)
+
+========================================================================================================================
+Filter simulations: direct Net GEX condition
+========================================================================================================================
+Trade only Positive GEX   ->  7 trades, P/L $   -868
+Trade only Negative GEX   ->  5 trades, P/L $  -1200
+
+========================================================================================================================
+Cross-bot overlap detail (same date, entry within 10 min, shared strike with a DIFFERENT bot folder)
+========================================================================================================================
+2026-06-08 10:58:00: ORB-60-Alexis-10 Wide entered 10:58:01 (±0 min), shared strike(s) [7420.0]
+2026-06-12 10:37:00: ORB-60-Alexis-10 Wide entered 10:37:01 (±0 min), shared strike(s) [7360.0]
+2026-06-24 10:46:00: ORB-60-Alexis-10 Wide entered 10:46:00 (±0 min), shared strike(s) [7365.0]; ORB-60.5-Kirk entered 10:46:00 (±0 min), shared strike(s) [7365.0]
+
+NOTE: overlapping trades are not independent observations. Any cross-bot comparison or pooled statistic must account for this, since these bots may be trading the same underlying signal with slightly different configuration.
+
+Enriched TSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60 Kirk\Kirk SPS\orb_60_kirk_kirk_sps_hmm_enriched.tsv

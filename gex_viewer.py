@@ -1260,22 +1260,12 @@ def _backfill_hmm_labels_for_snapshot(only_null: bool = False) -> dict:
     """Run HMM sequence prediction for historical dates and store labels.
 
     Only updates RTH snapshots (ntime >= 935). Pre-market rows keep hmm_label=NULL.
-
-    If only_null=True, only dates with at least one RTH row lacking a label are
-    processed, which is useful for filling labels after new snapshots are added
-    without retraining the model.
     """
     import json
     from controllers.gex_calculations import (
-        calculate_sentiment,
-        calculate_net_gex,
-        calculate_kcs,
-        calculate_dominance,
-        calculate_key_strike_stats,
-        calculate_total_oi_and_vol,
         calculate_total_gex,
     )
-    
+
     with _db() as con:
         if only_null:
             dates = [r[0] for r in con.execute(
@@ -1304,21 +1294,9 @@ def _backfill_hmm_labels_for_snapshot(only_null: bool = False) -> dict:
                 continue
             if not strikes:
                 continue
-            net_gex = calculate_net_gex(strikes)
-            kcs = calculate_kcs(strikes, uprice)
-            dominance = calculate_dominance(strikes, uprice)
-            total_gex_vals = calculate_total_gex(strikes)
-            key_stats = calculate_key_strike_stats(strikes, uprice)
-            timed_snaps.append((ntime, {
-                "uprice": uprice,
-                "net_gex": net_gex,
-                "kcs": kcs,
-                "dominance": dominance,
-                "key_call_vol": key_stats["key_call_vol"],
-                "key2_call_vol": key_stats["key2_call_vol"],
-                "total_put_gex": total_gex_vals["total_put_gex"],
-            }))
-        
+            snap = build_hmm_snap(strikes, uprice, ntime=ntime)
+            timed_snaps.append((ntime, snap))
+
         if not timed_snaps:
             continue
         hmm_results = predict_hmm_online(timed_snaps)
@@ -3849,31 +3827,67 @@ def _ensure_hmm_tables() -> None:
         """)
 
 
-# HMM feature set (5 features covering the 5 independent PCA dimensions)
-HMM_FEATURES = ["dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex"]
+# HMM feature set (6 features covering PCA dimensions plus net_gex)
+HMM_FEATURES = ["dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex", "net_gex"]
 HMM_N_STATES = 4
+
+# Manual scaling applied to raw residual values before the StandardScaler.
+# Keeping the same scaling convention avoids needing to re-interpret feature units.
+_HMM_SCALE = {
+    "dominance": 1,
+    "key2_call_vol": 1e3,
+    "key_call_vol": 1e3,
+    "kcs": 1,
+    "total_put_gex": 1e9,
+    "net_gex": 1e9,
+}
+
+
+def build_hmm_snap(strikes, uprice, ntime=None) -> dict:
+    """Build a complete HMM input dict from a strike window and underlying price.
+
+    Every caller of predict_hmm_sequence/predict_hmm_state must use this helper.
+    Supplying a partial dict silently zeroes the missing features, which pins the
+    prediction to whichever state sits closest to the all-zero vector.
+
+    ntime is optional but recommended; it enables the time-of-day median
+    residual used by the current HMM.
+    """
+    from controllers.gex_calculations import (
+        calculate_net_gex,
+        calculate_kcs,
+        calculate_dominance,
+        calculate_key_strike_stats,
+        calculate_total_gex,
+    )
+
+    key_stats = calculate_key_strike_stats(strikes, uprice)
+    snap = {
+        "uprice": uprice,
+        "net_gex": calculate_net_gex(strikes),
+        "dominance": calculate_dominance(strikes, uprice),
+        "kcs": calculate_kcs(strikes, uprice),
+        "key_call_vol": key_stats["key_call_vol"],
+        "key2_call_vol": key_stats["key2_call_vol"],
+        "total_put_gex": calculate_total_gex(strikes)["total_put_gex"],
+        "key_strike": key_stats["key_strike"],
+    }
+    if ntime is not None:
+        snap["ntime"] = ntime
+    return snap
 
 
 def _build_hmm_matrix() -> tuple:
-    """Collect all RTH snapshots and build a normalised feature matrix.
+    """Collect all RTH snapshots and build a time-of-day residual feature matrix.
 
-    Reads from gex_strike_window table and calculates metrics on-the-fly.
-
-    Returns (X_scaled, scaler, raw_df) or (None, None, None) if insufficient data.
+    Reads from gex_strike_window table, builds raw features, removes the
+    clock-time median for each ntime bucket, and returns the scaled matrix
+    plus the per-ntime median lookup needed for live prediction.
     """
     import numpy as np
     import pandas as pd
     import json
     from sklearn.preprocessing import StandardScaler
-    from controllers.gex_calculations import (
-        calculate_sentiment,
-        calculate_net_gex,
-        calculate_kcs,
-        calculate_dominance,
-        calculate_key_strike_stats,
-        calculate_total_oi_and_vol,
-        calculate_total_gex,
-    )
 
     with _db() as con:
         rows = con.execute(
@@ -3886,43 +3900,46 @@ def _build_hmm_matrix() -> tuple:
     records_by_date = {}
     for row in rows:
         ndate, ntime, symbol, source, uprice, data_json = row
-        
+
         if not uprice or not data_json:
             continue
-        
+
         try:
             strikes = json.loads(data_json)
-        except:
+        except Exception:
             continue
-        
+
         if not strikes:
             continue
-        
-        # Calculate HMM features using gex_calculations module
-        net_gex = calculate_net_gex(strikes)
-        kcs = calculate_kcs(strikes, uprice)
-        dominance = calculate_dominance(strikes, uprice)
-        total_gex_vals = calculate_total_gex(strikes)
-        key_stats = calculate_key_strike_stats(strikes, uprice)
 
-        records_by_date.setdefault(ndate, []).append({
-            "net_gex":       net_gex / 1e9,  # kept for state labelling
-            "kcs":           kcs,
-            "dominance":     dominance,
-            "key_call_vol":  (key_stats["key_call_vol"] or 0) / 1e3,
-            "key2_call_vol": (key_stats["key2_call_vol"] or 0) / 1e3,
-            "total_put_gex": total_gex_vals["total_put_gex"] / 1e9,
-        })
+        snap = build_hmm_snap(strikes, uprice, ntime=ntime)
+        records_by_date.setdefault(ndate, []).append(snap)
 
     lengths = [len(day_records) for day_records in records_by_date.values() if day_records]
     records = [record for day_records in records_by_date.values() for record in day_records]
     if len(records) < 20:
-        return None, None, None, None
+        return None, None, None, None, None
 
     df = pd.DataFrame(records)
+
+    # Time-of-day median for each HMM feature, keyed by ntime.
+    medians_by_time = {}
+    for f in HMM_FEATURES:
+        medians_by_time[f] = df.groupby("ntime")[f].median().to_dict()
+
+    # Build residual matrix, scale large GEX/volume values, then standard-scale.
+    X = np.empty((len(df), len(HMM_FEATURES)), dtype=float)
+    for i, f in enumerate(HMM_FEATURES):
+        medians = medians_by_time[f]
+        residuals = df.apply(
+            lambda r: r[f] - medians.get(r["ntime"], 0),
+            axis=1,
+        ).values
+        X[:, i] = residuals / _HMM_SCALE[f]
+
     scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(df[HMM_FEATURES].values)
-    return X_scaled, scaler, df, lengths
+    X_scaled = scaler.fit_transform(X)
+    return X_scaled, scaler, df, lengths, medians_by_time
 
 
 def _label_hmm_states(model, df, hidden_states) -> list:
@@ -3971,7 +3988,7 @@ def _train_hmm(force: bool = False) -> dict:
             if age_days < 7:
                 return {"status": "skipped", "reason": f"model is {age_days}d old", "n_samples": row[1]}
 
-    X_scaled, scaler, df, lengths = _build_hmm_matrix()
+    X_scaled, scaler, df, lengths, medians_by_time = _build_hmm_matrix()
     if X_scaled is None:
         return {"status": "error", "reason": "insufficient data (<20 snapshots)"}
 
@@ -3992,9 +4009,9 @@ def _train_hmm(force: bool = False) -> dict:
     hidden_states = model.predict(X_scaled, lengths=lengths)
     state_labels = _label_hmm_states(model, df, hidden_states)
     trained_at = datetime.now(timezone.utc).isoformat()
-    model_version = f"hmm-v2-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    model_version = f"hmm-v3-tod-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
 
-    blob = pickle.dumps({"model": model, "scaler": scaler})
+    blob = pickle.dumps({"model": model, "scaler": scaler, "medians_by_time": medians_by_time})
     with _db() as con:
         previous = con.execute(
             "SELECT model_version, trained_at, n_samples, n_states, features, state_labels, model_blob FROM hmm_model WHERE id=1"
@@ -5224,27 +5241,49 @@ def api_pca():
 
 
 def _load_hmm() -> tuple:
-    """Load the HMM model, scaler, labels, and version from DB."""
+    """Load the HMM model, scaler, labels, version, and per-ntime medians from DB."""
     import pickle
     with _db() as con:
         row = con.execute("SELECT model_blob, state_labels, model_version FROM hmm_model WHERE id=1").fetchone()
     if not row:
-        return None, None, None, None
+        return None, None, None, None, None
     import json
     payload = pickle.loads(row[0])
     labels = json.loads(row[1])
-    return payload["model"], payload["scaler"], labels, row[2]
+    return (
+        payload["model"],
+        payload["scaler"],
+        labels,
+        row[2],
+        payload.get("medians_by_time"),
+    )
 
 
-def _snap_to_hmm_row(snap: dict) -> list:
-    """Convert a summarised snapshot dict to a 5-feature HMM input row."""
-    return [
-        snap.get("dominance") or 0,
-        (snap.get("key2_call_vol") or 0) / 1e3,
-        (snap.get("key_call_vol") or 0) / 1e3,
-        snap.get("kcs") or 0,
-        (snap.get("total_put_gex") or 0) / 1e9,
-    ]
+_HMM_ROW_KEYS = ("dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex", "net_gex")
+
+
+def _snap_to_hmm_row(snap: dict, medians_by_time: dict = None) -> list:
+    """Convert a summarised snapshot dict to a 6-feature HMM input row.
+
+    Removes the time-of-day median for the snapshot's ntime bucket (when
+    medians_by_time is available), applies manual scaling, and returns the row.
+    Raises ValueError if any HMM feature is absent.
+    """
+    missing = [k for k in _HMM_ROW_KEYS if snap.get(k) is None]
+    if missing:
+        raise ValueError(
+            f"_snap_to_hmm_row missing HMM feature(s) {missing}; "
+            "build the input with build_hmm_snap(strikes, uprice)"
+        )
+
+    ntime = snap.get("ntime")
+    row = []
+    for f in _HMM_ROW_KEYS:
+        value = snap[f]
+        if medians_by_time and ntime is not None and f in medians_by_time:
+            value = value - medians_by_time[f].get(ntime, 0)
+        row.append(value / _HMM_SCALE[f])
+    return row
 
 
 def predict_hmm_sequence(snaps: list) -> list:
@@ -5257,11 +5296,11 @@ def predict_hmm_sequence(snaps: list) -> list:
     import numpy as np
     if not snaps:
         return []
-    model, scaler, labels, model_version = _load_hmm()
+    model, scaler, labels, model_version, medians_by_time = _load_hmm()
     if model is None:
         return [{"state": None, "label": None, "model_version": None} for _ in snaps]
 
-    X = np.array([_snap_to_hmm_row(s) for s in snaps])
+    X = np.array([_snap_to_hmm_row(s, medians_by_time) for s in snaps])
     X_scaled = scaler.transform(X)
     states = model.predict(X_scaled)
     return [
@@ -5277,7 +5316,11 @@ def predict_hmm_sequence(snaps: list) -> list:
 def predict_hmm_online(timed_snaps: list) -> list:
     """Decode each snapshot from the start of its session through that snapshot only."""
     results = []
-    snaps = [snap for _, snap in timed_snaps]
+    snaps = []
+    for ntime, snap in timed_snaps:
+        snap = dict(snap)
+        snap.setdefault("ntime", ntime)
+        snaps.append(snap)
     for index in range(len(snaps)):
         sequence_result = predict_hmm_sequence(snaps[:index + 1])
         results.append(sequence_result[-1] if sequence_result else {"state": None, "label": None, "model_version": None})
@@ -10145,35 +10188,14 @@ def api_gex_fetch_live():
         hmm_state = None
         hmm_label = None
         if ntime >= 935:
-            from controllers.gex_calculations import (
-                calculate_sentiment,
-                calculate_net_gex,
-                calculate_kcs,
-                calculate_key_strike_stats,
-                calculate_total_oi_and_vol,
-            )
-            
-            sentiment = calculate_sentiment(window_strikes)
-            net_gex = calculate_net_gex(window_strikes)
-            kcs = calculate_kcs(window_strikes, uprice)
-            key_stats = calculate_key_strike_stats(window_strikes, uprice)
-            total_oi_vol = calculate_total_oi_and_vol(window_strikes)
-            
-            snap_features = [{
-                "uprice": uprice,
-                "net_gex": net_gex,
-                "kcs": kcs,
-                "sentiment_pct": sentiment,
-                "key_strike": key_stats["key_strike"],
-                "total_put_vol": total_oi_vol["total_put_vol"],
-            }]
-            
+            snap_features = [build_hmm_snap(window_strikes, uprice, ntime=ntime)]
+
             hmm_results = predict_hmm_sequence(snap_features)
             if hmm_results:
                 hmm = hmm_results[0]
                 hmm_state = hmm.get("state")
                 hmm_label = hmm.get("label")
-                
+
                 # Update the stored record with HMM labels
                 with _db() as con:
                     con.execute(
@@ -11471,34 +11493,14 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
         hmm_state = None
         hmm_label = None
         if ntime >= 935:
-            from controllers.gex_calculations import (
-                calculate_sentiment,
-                calculate_net_gex,
-                calculate_kcs,
-                calculate_key_strike_stats,
-                calculate_total_oi_and_vol,
-            )
-            
-            sentiment = calculate_sentiment(window_strikes)
-            net_gex = calculate_net_gex(window_strikes)
-            kcs = calculate_kcs(window_strikes, uprice)
-            key_stats = calculate_key_strike_stats(window_strikes, uprice)
-            total_oi_vol = calculate_total_oi_and_vol(window_strikes)
-            
-            snap_features = [{
-                "net_gex": net_gex,
-                "kcs": kcs,
-                "sentiment_pct": sentiment,
-                "key_strike": key_stats["key_strike"],
-                "total_put_vol": total_oi_vol["total_put_vol"],
-            }]
-            
+            snap_features = [build_hmm_snap(window_strikes, uprice, ntime=ntime)]
+
             hmm_results = predict_hmm_sequence(snap_features)
             if hmm_results:
                 hmm = hmm_results[0]
                 hmm_state = hmm.get("state")
                 hmm_label = hmm.get("label")
-                
+
                 # Update the stored record with HMM labels
                 with _db() as con:
                     con.execute(

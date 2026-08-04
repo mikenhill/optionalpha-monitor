@@ -20,6 +20,8 @@ BOTS_ROOT = Path('bots')
 
 # Columns that identify a genuine Option Alpha position-log export.
 POSITION_LOG_REQUIRED_COLUMNS = {'botName', 'type', 'pnl', 'openDate', 'closeDate', 'status'}
+# Alternative position-log schema seen in newer Option Alpha exports (e.g. flat fly).
+POSITION_LOG_ALTERNATIVE_COLUMNS = {'Opened', 'Closed', 'P/L', 'Status', 'Symbol', 'Type'}
 # Columns that identify a scanner/bot configuration export (not a position log).
 CONFIG_REQUIRED_COLUMNS = {'bot_name', 'bot_status', 'scanner_name', 'category', 'path', 'name', 'value'}
 
@@ -226,11 +228,20 @@ def find_position_log(bot_dir: Path) -> Path:
         if '_hmm_enriched' in path.stem:
             continue
         header = set(_read_csv_header(path))
-        if POSITION_LOG_REQUIRED_COLUMNS.issubset(header):
+        if (POSITION_LOG_REQUIRED_COLUMNS.issubset(header) or
+                POSITION_LOG_ALTERNATIVE_COLUMNS.issubset(header)):
             candidates.append(path)
     if not candidates:
-        raise FileNotFoundError(f"No position-log CSV found in {bot_dir} (expected columns: {sorted(POSITION_LOG_REQUIRED_COLUMNS)})")
+        raise FileNotFoundError(
+            f"No position-log CSV found in {bot_dir} "
+            f"(expected columns: {sorted(POSITION_LOG_REQUIRED_COLUMNS)} "
+            f"or {sorted(POSITION_LOG_ALTERNATIVE_COLUMNS)})"
+        )
     if len(candidates) > 1:
+        for preferred in ('positions - backtest.csv', 'positions.csv'):
+            exact = [p for p in candidates if p.name.lower() == preferred]
+            if exact:
+                return exact[0]
         raise ValueError(f"Multiple candidate position-log CSVs found in {bot_dir}: {[str(p) for p in candidates]}. Please keep only one.")
     return candidates[0]
 
@@ -273,13 +284,73 @@ def parse_legs_signed(description: str):
     ]
 
 
+def _normalize_position_row(r: dict) -> dict:
+    """Map newer Option Alpha export column names to the canonical schema."""
+    r = dict(r)
+    if 'Opened' in r:
+        try:
+            open_dt = datetime.strptime(r['Opened'], '%b %d, %Y %I:%M%p')
+            r['openDate'] = open_dt.strftime('%Y-%m-%d %H:%M:%S')
+        except Exception:
+            pass
+    if 'Closed' in r:
+        try:
+            close_dt = datetime.strptime(r['Closed'], '%b %d, %Y %I:%M%p')
+            r['closeDate'] = close_dt.strftime('%Y-%m-%d %H:%M:%S')
+        except Exception:
+            pass
+    if 'P/L' in r:
+        r['pnl'] = r['P/L']
+    if 'Status' in r:
+        r['status'] = r['Status']
+    if 'Type' in r:
+        r['type'] = r['Type']
+    if 'Symbol' in r:
+        r['symbol'] = r['Symbol']
+        if not r.get('botName'):
+            r['botName'] = r['Symbol']
+    if 'Quantity' in r:
+        r['quantity'] = r['Quantity']
+    if 'Open Price' in r:
+        r['openPrice'] = r['Open Price']
+    if 'Close Price' in r:
+        r['closePrice'] = r['Close Price']
+    if 'Premium' in r:
+        r['premium'] = r['Premium']
+    if 'Risk' in r:
+        r['risk'] = r['Risk']
+    if 'ROR' in r:
+        # ROR is stored as a percentage figure (e.g. -100, 488.97); convert to decimal.
+        try:
+            ror_dec = float(r['ROR'].replace(',', '').replace('%', '')) / 100.0
+        except Exception:
+            ror_dec = r['ROR']
+        r['ror'] = ror_dec
+        r['returnPct'] = ror_dec
+    if 'Price at Open' in r:
+        r['underlyingOpen'] = r['Price at Open']
+    if 'Price at Close' in r:
+        r['underlyingClose'] = r['Price at Close']
+    if 'Exp' in r:
+        try:
+            exp_dt = datetime.strptime(r['Exp'], '%b %d, %Y')
+            r['expiration'] = exp_dt.strftime('%Y-%m-%d')
+        except Exception:
+            r['expiration'] = r['Exp']
+    if 'Legs' in r:
+        r['description'] = r['Legs']
+    return r
+
+
 def load_positions(path: Path):
     """Generic Option Alpha position-log loader. Tolerates missing optional columns."""
     rows = []
     with open(path, newline='', encoding='utf-8-sig') as f:
         reader = csv.DictReader(f)
-        for r in reader:
-            if (r.get('status') or '').strip().lower() not in ('closed', 'expired'):
+        for raw in reader:
+            r = _normalize_position_row(raw)
+            CLOSED_STATUSES = {'closed', 'expired', 'touch', 'profits', 'loss', 'win', 'stopped', 'assigned'}
+            if (r.get('status') or '').strip().lower() not in CLOSED_STATUSES:
                 continue
             try:
                 dt = datetime.strptime(r['openDate'], '%Y-%m-%d %H:%M:%S')
@@ -298,14 +369,19 @@ def load_positions(path: Path):
                     return None
 
             rows.append({
-                'bot_name': r.get('botName'),
+                'bot_name': r.get('botName') or r.get('bot_name'),
+                'botName': r.get('botName') or r.get('bot_name'),
                 'date': dt.date(),
                 'ndate': int(dt.strftime('%Y%m%d')),
                 'entry_time': dt,
                 'close_time': close_dt,
+                'openDate': r.get('openDate'),
+                'closeDate': r.get('closeDate'),
                 'type': r.get('type'),
                 'description': r.get('description'),
+                'symbol': r.get('symbol'),
                 'status': r.get('status'),
+                'quantity': _f('quantity'),
                 'pnl': _f('pnl'),
                 'ror': _f('ror'),
                 'returnPct': _f('returnPct'),
@@ -315,6 +391,7 @@ def load_positions(path: Path):
                 'premium': _f('premium'),
                 'underlyingOpen': _f('underlyingOpen'),
                 'underlyingClose': _f('underlyingClose'),
+                'expiration': r.get('expiration'),
                 'tags': r.get('tags'),
                 'strikes': parse_strikes_from_description(r.get('description')),
                 'legs': parse_legs_signed(r.get('description')),

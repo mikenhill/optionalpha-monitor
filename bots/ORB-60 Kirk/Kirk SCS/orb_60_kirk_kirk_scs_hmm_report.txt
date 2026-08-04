@@ -1,0 +1,126 @@
+Report generated: 2026-08-03T17:57:24
+Bot folder: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60 Kirk\Kirk SCS
+Position log: positions - backtest.csv
+Config file(s): NONE FOUND
+
+Trades analyzed: 45
+HMM match coverage: 45/45 (100%)
+Net GEX match coverage: 45/45 (100%)
+VIX match coverage: 45/45 (100%)
+Trades with a cross-bot overlap flag: 10/45
+
+========================================================================================================================
+ORB-60 Kirk\Kirk SCS: trades with HMM + direct Net GEX + VIX at entry
+========================================================================================================================
+Date         Time     Type                    P/L  Return%  HMM ntime HMM Regime                Net GEX    Pct Condition         VIX Overlap 
+2026-01-07   10:40:00 shortcallspread         187    14.2%       1030 Positive Weakening        +18.37B   82.9 Positive GEX    15.20         
+2026-01-14   10:45:00 shortcallspread          85     6.0%       1030 Negative Volatile         -16.78B    6.2 Negative GEX    17.72         
+2026-01-16   10:31:00 shortcallspread         113     8.2%       1030 Negative Volatile          -2.43B   38.4 Negative GEX    15.88         
+2026-01-28   10:43:00 shortcallspread         318    26.9%       1030 Positive Weakening        +18.77B   83.6 Positive GEX    16.67         
+2026-01-30   10:31:00 shortcallspread         288    23.8%       1030 Negative Volatile          +1.13B   49.3 Positive GEX    17.38         
+2026-02-04   11:22:00 shortcallspread         113     8.2%       1100 Negative Trending          -8.53B   24.1 Negative GEX    19.24         
+2026-02-05   10:33:00 shortcallspread         147    10.9%       1030 Negative Trending         -13.00B   11.0 Negative GEX    22.90         
+2026-02-12   10:35:00 shortcallspread         120     8.7%       1030 Negative Trending          +1.70B   52.1 Positive GEX    17.75         
+2026-02-17   10:34:00 shortcallspread         103     7.4%       1030 Negative Trending         -10.74B   15.8 Negative GEX    22.54         
+2026-03-05   10:31:00 shortcallspread         100     7.1%       1030 Negative Trending          -6.75B   25.3 Negative GEX    23.08         
+2026-03-11   10:35:00 shortcallspread         210    16.3%       1030 Negative Trending          -3.46B   34.9 Negative GEX    25.34         
+2026-03-12   10:31:00 shortcallspread         195    14.9%       1030 Negative Trending          -9.64B   17.8 Negative GEX    26.67         
+2026-03-13   10:48:00 shortcallspread         158    11.8%       1030 Negative Trending          -9.50B   18.5 Negative GEX    26.23         
+2026-03-17   11:35:00 shortcallspread         105     7.5%       1130 Positive Weakening         +6.08B   60.7 Positive GEX    22.75         
+2026-03-18   10:44:00 shortcallspread         265    21.5%       1030 Negative Trending         -11.73B   13.0 Negative GEX    23.55         
+2026-03-20   10:55:00 shortcallspread         113     8.2%       1030 Negative Volatile         -23.70B    2.7 Negative GEX    26.41         
+2026-03-25   11:17:00 shortcallspread          97     6.9%       1100 Negative Trending          +4.85B   55.9 Positive GEX    25.80         
+2026-03-27   10:47:00 shortcallspread         215    16.7%       1030 Negative Volatile         -26.13B    2.1 Negative GEX    29.90         
+2026-04-07   11:03:00 shortcallspread       -1098   -77.7%       1100 Negative Trending          -4.30B   33.8 Negative GEX    26.75         
+2026-04-08   10:47:00 shortcallspread         125     9.1%       1030 Positive Weakening        +27.12B   93.8 Positive GEX    21.61         
+2026-04-09   10:33:00 shortcallspread       -1280  -100.0%       1030 Positive Weakening        +12.91B   74.7 Positive GEX    21.11         
+2026-04-10   11:53:00 shortcallspread         115     8.3%       1130 Positive Weakening        +24.04B   86.9 Positive GEX    19.60         
+2026-04-20   10:42:00 shortcallspread         287    23.7%       1030 Negative Volatile          +1.50B   50.7 Positive GEX    19.31         
+2026-04-21   10:52:00 shortcallspread         178    13.5%       1030 Negative Trending         +11.63B   72.6 Positive GEX    19.17         
+2026-04-27   11:23:00 shortcallspread        -221   -16.6%       1100 Positive Weakening        +12.05B   70.3 Positive GEX    18.77         
+2026-04-28   10:36:00 shortcallspread         207    16.0%       1030 Negative Trending          -6.33B   26.0 Negative GEX    18.54         
+2026-05-12   10:31:00 shortcallspread        -433   -32.4%       1030 Negative Trending          -9.09B   19.9 Negative GEX    18.75         
+2026-05-18   10:35:00 shortcallspread         190    14.5%       1030 Negative Trending          -1.83B   40.4 Negative GEX    18.77         
+2026-05-19   10:49:00 shortcallspread         132     9.7%       1030 Negative Volatile         -20.45B    3.4 Negative GEX    17.92         
+2026-05-21   11:09:00 shortcallspread       -1248  -100.0%       1100 Negative Trending          -1.55B   41.4 Negative GEX    17.48         
+2026-05-27   11:22:00 shortcallspread         137    10.1%       1100 Negative Trending          +6.30B   59.3 Positive GEX    16.97         
+2026-05-29   10:40:00 shortcallspread         227    17.8%       1030 Positive Weakening        +38.17B   97.3 Positive GEX    15.68         
+2026-06-05   11:18:00 shortcallspread          70     4.9%       1100 Negative Volatile         -28.85B    1.4 Negative GEX    16.54         
+2026-06-10   11:11:00 shortcallspread         142    10.5%       1100 Negative Trending          -9.65B   20.7 Negative GEX    21.67         
+2026-06-11   10:56:00 shortcallspread       -1250  -100.0%       1030 Negative Trending          -7.67B   23.3 Negative GEX    21.84 YES     
+2026-06-16   10:31:00 shortcallspread         210    16.3%       1030 Negative Trending          -0.23B   45.2 Negative GEX    16.08 YES     
+2026-06-17   10:41:00 shortcallspread         425    39.5%       1030 Negative Trending          +1.55B   51.4 Positive GEX    16.62 YES     
+2026-06-22   10:31:00 shortcallspread         122     8.8%       1030 Negative Trending          -1.95B   39.0 Negative GEX    17.10 YES     
+2026-07-02   10:43:00 shortcallspread         105     7.5%       1030 Positive Weakening        +14.10B   77.4 Positive GEX    16.15 YES     
+2026-07-08   10:36:00 shortcallspread         187    15.8%       1030 Negative Trending         -12.65B   11.6 Negative GEX    17.65 YES     
+2026-07-10   10:33:00 shortcallspread       -1329   -99.0%       1031 Positive Weakening        +24.17B  100.0 Positive GEX    15.53 YES     
+2026-07-15   10:43:00 shortcallspread         150    11.1%       1030 Positive Weakening         +7.57B   65.8 Positive GEX    16.24 YES     
+2026-07-23   10:52:00 shortcallspread         100     7.1%       1030 Negative Trending         -14.75B    8.2 Negative GEX    19.17 YES     
+2026-07-24   10:47:00 shortcallspread         317    26.8%       1030 Negative Volatile         -11.41B   14.4 Negative GEX    18.68 YES     
+2026-07-29   10:41:00 shortcallspread         255    20.5%       1030 Negative Trending          -9.67B   17.1 Negative GEX    19.76         
+
+========================================================================================================================
+Performance by HMM regime at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Negative Trending          25         -368        -15      84.0%
+Negative Volatile           9         1620        180     100.0%
+Positive Weakening         11        -1498       -136      72.7%
+
+========================================================================================================================
+Performance by direct Net GEX sign at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+Positive GEX               18           34          2      83.3%
+Negative GEX               27         -280        -10      85.2%
+
+========================================================================================================================
+Performance by Net GEX percentile bucket at entry
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+0-25                       18          914         51      88.9%
+25-50                      10         -906        -91      80.0%
+50-75                      10           -2         -0      80.0%
+75-100                      7         -252        -36      85.7%
+
+========================================================================================================================
+Performance by VIX at entry (generic buckets - not yet tuned for this bot)
+========================================================================================================================
+Group                  Trades    Total P/L    Avg P/L   Win Rate
+15-18                      18          299         17      88.9%
+18-20                      11         1108        101      81.8%
+20-22                       4        -2263       -566      50.0%
+>=22                       12          610         51      91.7%
+
+Total P/L: $-246
+
+========================================================================================================================
+Filter simulations: HMM regimes
+========================================================================================================================
+Skip Negative Trending    -> kept 20 trades, P/L $    122  (skipped $   -368)
+Skip Negative Volatile    -> kept 36 trades, P/L $  -1866  (skipped $   1620)
+Skip Positive Weakening   -> kept 34 trades, P/L $   1252  (skipped $  -1498)
+
+========================================================================================================================
+Filter simulations: direct Net GEX condition
+========================================================================================================================
+Trade only Positive GEX   -> 18 trades, P/L $     34
+Trade only Negative GEX   -> 27 trades, P/L $   -280
+
+========================================================================================================================
+Cross-bot overlap detail (same date, entry within 10 min, shared strike with a DIFFERENT bot folder)
+========================================================================================================================
+2026-06-11 10:56:00: ORB-30 entered 11:00:06 (±4 min), shared strike(s) [7330.0]
+2026-06-16 10:31:00: ORB-30 entered 10:25:03 (±6 min), shared strike(s) [7565.0]; ORB-30.5-Kirk entered 10:22:00 (±9 min), shared strike(s) [7565.0]; ORB-60-Alexis-10 Wide entered 10:30:05 (±1 min), shared strike(s) [7565.0]; ORB-60.5-Kirk entered 10:30:05 (±1 min), shared strike(s) [7565.0]
+2026-06-17 10:41:00: ORB-60.5-Kirk entered 10:41:02 (±0 min), shared strike(s) [7535.0]
+2026-06-22 10:31:00: ORB-60-Alexis-10 Wide entered 10:31:02 (±0 min), shared strike(s) [7535.0]; ORB-60.5-Kirk entered 10:31:02 (±0 min), shared strike(s) [7535.0]
+2026-07-02 10:43:00: ORB-60.5-Kirk entered 10:43:03 (±0 min), shared strike(s) [7545.0]
+2026-07-08 10:36:00: ORB-15 entered 10:40:03 (±4 min), shared strike(s) [7480.0]; ORB-30 entered 10:40:03 (±4 min), shared strike(s) [7480.0]; ORB-30.5-Kirk entered 10:37:01 (±1 min), shared strike(s) [7480.0]; ORB-60-Alexis-10 Wide entered 10:36:02 (±0 min), shared strike(s) [7480.0]; ORB-60.5-Kirk entered 10:36:02 (±0 min), shared strike(s) [7480.0]
+2026-07-10 10:33:00: ORB-60-Alexis-10 Wide entered 10:33:02 (±0 min), shared strike(s) [7560.0]; ORB-60.5-Kirk entered 10:33:02 (±0 min), shared strike(s) [7560.0]
+2026-07-15 10:43:00: ORB-60-Alexis-10 Wide entered 10:43:03 (±0 min), shared strike(s) [7585.0]; ORB-60.5-Kirk entered 10:43:03 (±0 min), shared strike(s) [7585.0]
+2026-07-23 10:52:00: ORB-15 entered 10:55:03 (±3 min), shared strike(s) [7455.0]; ORB-30 entered 10:55:03 (±3 min), shared strike(s) [7455.0]; ORB-30.5-Kirk entered 10:52:00 (±0 min), shared strike(s) [7455.0]; ORB-60 Gap entered 10:55:03 (±3 min), shared strike(s) [7455.0]; ORB-60.5-Kirk entered 10:52:02 (±0 min), shared strike(s) [7455.0]
+2026-07-24 10:47:00: ORB-60 Gap entered 10:50:03 (±3 min), shared strike(s) [7425.0]; ORB-60-Alexis-10 Wide entered 10:47:02 (±0 min), shared strike(s) [7425.0]; ORB-60.5-Kirk entered 10:47:02 (±0 min), shared strike(s) [7425.0]
+
+NOTE: overlapping trades are not independent observations. Any cross-bot comparison or pooled statistic must account for this, since these bots may be trading the same underlying signal with slightly different configuration.
+
+Enriched TSV written to: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\ORB-60 Kirk\Kirk SCS\orb_60_kirk_kirk_scs_hmm_enriched.tsv

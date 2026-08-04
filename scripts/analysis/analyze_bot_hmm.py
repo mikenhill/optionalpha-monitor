@@ -16,20 +16,22 @@ bots/<bot-folder-name>/, enriches every closed/expired trade with:
     with a trade from a DIFFERENT bot folder)
 
 Outputs, written into the bot's own folder:
-    bots/<name>/<slug>_hmm_enriched.csv
-    bots/<name>/<slug>_hmm_report.txt   (full console output, tee'd)
+    bots/<name>/<slug>_hmm_enriched.tsv   (tab-separated, includes original position-log columns + HMM/Net GEX/VIX enrichment)
+    bots/<name>/<slug>_hmm_report.txt     (full console output, tee'd)
 
 VIX buckets default to a generic set since a new bot's own sensitivity has
 not yet been established; treat them as a starting point, not a tuned set.
 """
 
+import csv
 import json
 import sys
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT))
 from controllers.gex_calculations import calculate_net_gex
 import bot_analysis_common as common
 
@@ -58,7 +60,7 @@ def main():
 
     slug = common.slugify(bot_name)
     report_path = bot_dir / f"{slug}_hmm_report.txt"
-    enriched_path = bot_dir / f"{slug}_hmm_enriched.csv"
+    enriched_path = bot_dir / f"{slug}_hmm_enriched_v3.tsv"
 
     real_stdout = sys.stdout
     tee = common.Tee(real_stdout)
@@ -83,6 +85,8 @@ def _run(bot_name, bot_dir, enriched_path):
     conn = common.get_connection()
     cur = conn.cursor()
     positions = common.load_positions(position_log)
+    for p in positions:
+        p['botName'] = bot_name
     if not positions:
         print("No closed/expired trades found in the position log. Nothing to analyze.")
         return
@@ -228,33 +232,69 @@ def _run(bot_name, bot_dir, enriched_path):
             "trading the same underlying signal with slightly different configuration."
         )
 
+    # Build full TSV output with the original position-log columns preserved.
+    output_fieldnames = [
+        'botName', 'type', 'description', 'symbol', 'status', 'quantity',
+        'openPrice', 'closePrice', 'premium', 'pnl', 'ror', 'returnPct', 'risk',
+        'openDate', 'closeDate', 'expiration', 'tags', 'underlyingOpen', 'underlyingClose',
+        'date', 'entry_time', 'entry_date', 'entry_time_et', 'entry_ntime',
+        'hmm_ntime', 'hmm_state', 'hmm_label', 'hmm_version',
+        'net_gex_b', 'net_gex_sign', 'net_gex_pct', 'net_gex_pct_bucket',
+        'vix', 'vix_bucket', 'cross_bot_overlap',
+    ]
+
     with open(enriched_path, 'w', newline='', encoding='utf-8') as f:
-        import csv as _csv
-        writer = _csv.writer(f)
-        writer.writerow([
-            'date', 'entry_time', 'type', 'description', 'pnl', 'returnPct',
-            'hmm_ntime', 'hmm_label', 'net_gex_b', 'net_gex_pct', 'net_gex_sign',
-            'vix', 'underlyingOpen', 'underlyingClose', 'cross_bot_overlap'
-        ])
+        writer = csv.DictWriter(f, fieldnames=output_fieldnames, extrasaction='ignore', delimiter='\t')
+        writer.writeheader()
         for p in enriched:
-            writer.writerow([
-                p['date'].isoformat(),
-                p['entry_time'].strftime('%H:%M:%S'),
-                p['type'],
-                p['description'],
-                p['pnl'],
-                p['returnPct'],
-                p['hmm_ntime'],
-                p['hmm_label'] or '',
-                round(p['net_gex'] / 1e9, 2) if p['net_gex'] is not None else '',
-                p['net_gex_pct'] if p['net_gex_pct'] is not None else '',
-                p['net_gex_sign'] or '',
-                p['vix'] if p['vix'] is not None else '',
-                p['underlyingOpen'] if p['underlyingOpen'] is not None else '',
-                p['underlyingClose'] if p['underlyingClose'] is not None else '',
-                p['cross_bot_overlap'] or '',
-            ])
-    print(f"\nEnriched CSV written to: {enriched_path.resolve()}")
+            gex_b = p['net_gex_pct']
+            gex_bucket = (
+                '0-25' if gex_b is not None and gex_b < 25 else
+                '25-50' if gex_b is not None and gex_b < 50 else
+                '50-75' if gex_b is not None and gex_b < 75 else
+                '75-100' if gex_b is not None else
+                'UNKNOWN'
+            )
+            row = {
+                'botName': p.get('botName') or '',
+                'type': p.get('type') or '',
+                'description': p.get('description') or '',
+                'symbol': p.get('symbol') or '',
+                'status': p.get('status') or '',
+                'quantity': '' if p.get('quantity') is None else p['quantity'],
+                'openPrice': '' if p.get('openPrice') is None else p['openPrice'],
+                'closePrice': '' if p.get('closePrice') is None else p['closePrice'],
+                'premium': '' if p.get('premium') is None else p['premium'],
+                'pnl': '' if p.get('pnl') is None else p['pnl'],
+                'ror': '' if p.get('ror') is None else p['ror'],
+                'returnPct': '' if p.get('returnPct') is None else p['returnPct'],
+                'risk': '' if p.get('risk') is None else p['risk'],
+                'openDate': p.get('openDate') or '',
+                'closeDate': p.get('closeDate') or '',
+                'expiration': p.get('expiration') or '',
+                'tags': p.get('tags') or '',
+                'underlyingOpen': '' if p.get('underlyingOpen') is None else p['underlyingOpen'],
+                'underlyingClose': '' if p.get('underlyingClose') is None else p['underlyingClose'],
+                'date': p['date'].isoformat(),
+                'entry_time': p['entry_time'].strftime('%H:%M:%S'),
+                'entry_date': p['date'].isoformat(),
+                'entry_time_et': p['entry_time'].strftime('%Y-%m-%d %H:%M:%S'),
+                'entry_ntime': common.time_to_ntime(p['entry_time']),
+                'hmm_ntime': '' if p['hmm_ntime'] is None else p['hmm_ntime'],
+                'hmm_state': '' if p['hmm_state'] is None else p['hmm_state'],
+                'hmm_label': p.get('hmm_label') or '',
+                'hmm_version': p.get('hmm_version') or '',
+                'net_gex_b': round(p['net_gex'] / 1e9, 2) if p['net_gex'] is not None else '',
+                'net_gex_sign': p.get('net_gex_sign') or '',
+                'net_gex_pct': '' if p['net_gex_pct'] is None else p['net_gex_pct'],
+                'net_gex_pct_bucket': gex_bucket,
+                'vix': '' if p['vix'] is None else p['vix'],
+                'vix_bucket': bucket_label(p['vix'], DEFAULT_VIX_BUCKETS),
+                'cross_bot_overlap': p.get('cross_bot_overlap') or '',
+            }
+            writer.writerow(row)
+
+    print(f"\nEnriched TSV written to: {enriched_path.resolve()}")
 
     conn.close()
 

@@ -805,8 +805,8 @@ CREATE TABLE wall_performance_history (
 - Trade-off: CPU vs storage (computation at query time)
 
 ### 2. HMM Trained on RTH Only
-**Decision:** HMM trained only on ntime >= 935 (regular trading hours)  
-**Rationale:** Pre-market data has different characteristics
+**Decision:** HMM trained only on `ntime >= 930` (regular trading hours). The `_build_hmm_matrix` path uses `ntime >= 930`; the `_backfill_hmm_labels_for_snapshot` path that writes `hmm_label` uses `ntime >= 935`, creating a small 5-minute coverage gap that is a known inconsistency, not a correctness bug.  
+**Rationale:** Pre-market data has different characteristics.
 
 ### 3. Vol Regime Binary Classification
 **Decision:** Collapse NORMAL and TIGHT to TIGHT during training  
@@ -916,6 +916,21 @@ optionalpha-monitor/
 ├── migrate_gex_strike_window_add_source.py
 ├── migrate_gex_strike_window_add_hmm_columns.py
 ├── migrate_add_ml_trade_performance.py
+├── machine_learning_python/
+│   ├── CODE/
+│   │   ├── hmm_test_harness.py       # step-through HMM verification
+│   │   ├── hmm_train_test_split.py   # chronological HMM train/test split
+│   │   └── ...
+│   └── HMM_VERIFICATION_PLAN.md
+├── scripts/
+│   ├── analysis/                     # bot and GEX analysis scripts
+│   │   ├── analyze_bot_hmm.py
+│   │   ├── re_enrich_bots.py
+│   │   ├── generate_bot_report.py
+│   │   └── ...
+│   └── backfill/                     # one-off backfill / data-fix scripts
+│       ├── backfill_*.py
+│       └── ...
 └── docs/
     ├── ML_SYSTEM_SUMMARY.md
     └── DESIGN_SPECIFICATION.md (this file)
@@ -957,6 +972,17 @@ optionalpha-monitor/
 ---
 
 ## 11. Version History
+
+**2026-08-04 (HMM v3 verification, bot-file v3 consistency, and root cleanup):**
+- Verified the v3 time-of-day HMM (`hmm-v3-tod-20260803T164126Z`) with a standalone test harness (`machine_learning_python/CODE/hmm_test_harness.py`): 2122/2122 stored `gex_strike_window.hmm_label` values reproduced exactly for `ntime >= 935`.
+- The harness reuses the live `controllers.gex_calculations` feature functions and mirrors `gex_viewer.predict_hmm_online` online prefix Viterbi decode.
+- Added `machine_learning_python/CODE/hmm_train_test_split.py` for chronological 70/30 train/test split. Test set agrees with stored labels at ~60.5%, confirming the HMM is reproducible but not stable out-of-sample.
+- Documented the `ntime >= 930` training vs `ntime >= 935` backfill label threshold inconsistency.
+- Confirmed the v2 bot enrichment and `bot_trading_plan_v2_20260803.md` remain valid for the current model; no re-run is required unless the HMM is retrained.
+- Renamed all v2 bot analysis artifacts to v3 (`*_hmm_enriched_retrained_v2.tsv` -> `*_v3.tsv`, `analysis_*_v2_*.md` -> `*_v3_*.md`, `bot_trading_plan_v2_*.md` -> `v3`, `Excluded-dates-v2.txt` -> `v3`).
+- Updated the bot pipeline (`run_bot_analysis.py` + `scripts/analysis/`) to produce v3 artifacts going forward.
+- Created `scripts/analysis/` and `scripts/backfill/` and moved `analyze_*.py`, `re_enrich_bots.py`, `generate_bot_report.py`, `*_analysis.py`, `backfill_*.py`, `fix_*.py`, `remove_*.py` and related data scripts out of the project root.
+- Removed root temp files (`_tmp_*`, `_temp_*`, `_debug_*`, `tmp_filter_check.py`, `.pkl`, `.log`).
 
 **2026-07-29 (Bocca/Bocca Jack analysis, 2026-07-28 backfill, Key Strike study, prompt refactor):**
 - Completed the `analyze_key_strike_shift.py` 15:00 → EOD study (`KEY_STRIKE_SHIFT_VS_HMM_REPORT.txt`): Positive Stable at 15:00 is the most stable pin (38.6% unchanged), while Negative Volatile at 15:00 has the largest end-of-day shifts (mean |shift| 0.261%, max ±1.27%).

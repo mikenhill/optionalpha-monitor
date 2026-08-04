@@ -37,8 +37,14 @@ Locate the bot directory from the path supplied by the human. Inside it you shou
      `underlyingOpen`, `underlyingClose`.
 
 2. **HMM-enriched trade file** (required)
-   - Typical name: `*_hmm_enriched.csv`
+   - Typical name: `*_hmm_enriched_retrained.tsv` (or `*_hmm_enriched.tsv` produced by `analyze_bot_hmm.py` if it has not yet been retrained)
+   - Produced by running `python analyze_bot_hmm.py "<bot-folder-name>"` and then `python re_enrich_bots.py`.
+   - Shortcut: `python run_bot_analysis.py "<bot-folder-name>"` runs enrichment, re-enrichment, and Markdown report generation in one step.
    - Contains each closed trade matched to the latest same-day HMM regime, Net GEX sign/percentile, and VIX at entry.
+   - The retrained version also includes:
+     - `hmm_label_new` / `hmm_state_new` / `hmm_version_new` — the current HMM model output
+     - `gex_total_pct`, `gex_above_pct`, `gex_above_call_pct`, `gex_profile_combined`, `gex_profile` — the 3-figure GEX profile metric
+     - `hmm_dominance`, `hmm_kcs`, `hmm_key_call_vol`, `hmm_key2_call_vol`, `hmm_total_put_gex` — the raw 5 features the HMM is now using
 
 3. **HMM console/text report** (required)
    - Typical name: `*_hmm_report.txt`
@@ -148,21 +154,23 @@ details in a table.
 
 ### 5. HMM regime analysis
 
-Use the stored HMM regime at the latest same-day snapshot at or before entry.
+Use the stored HMM regime at the latest same-day snapshot at or before entry. If the retrained TSV is available, use `hmm_label_new`; otherwise fall back to `hmm_label` and state the model version.
+
+The current HMM is trained on 5 features: `dominance`, `key2_call_vol`, `key_call_vol`, `kcs`, `total_put_gex` (see `hmm_dominance`, `hmm_key2_call_vol`, `hmm_key_call_vol`, `hmm_kcs`, `hmm_total_put_gex` in the retrained TSV). When interpreting a regime, consider the median or typical values of those 5 raw features for trades in that regime, plus the GEX profile (`gex_total_pct / gex_above_pct A / gex_above_call_pct C`).
 
 For each regime, calculate:
 
-| HMM regime | Trades | Wins | Win rate | Total P&L | Average P&L | Interpretation |
+| HMM regime | Trades | Wins | Win rate | Total P&L | Average P/L | Interpretation |
 |---|---:|---:|---:|---:|---:|---|
 
 Also break the table down by scanner/strategy/direction:
 
-| HMM regime | Scanner / strategy | Trades | Win rate | Total P&L | Average P&L | Recommendation |
+| HMM regime | Scanner / strategy | Trades | Win rate | Total P&L | Average P/L | Recommendation |
 |---|---|---:|---:|---:|---:|---|
 
 Requirements:
 - State HMM coverage: matched trades / total trades.
-- State the exact snapshot timing rule used.
+- State the exact snapshot timing rule and `hmm_model_version` / `hmm_version_new` used.
 - Flag regimes with insufficient observations.
 - If a regime has zero trades, do not infer profitability or safety.
 - Explain the potential hindsight limitation where historical HMM labels were
