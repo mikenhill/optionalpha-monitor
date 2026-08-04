@@ -12,3 +12,4 @@ verify_*.py
 force_*.py
 test_*.py
 *.gsheet
+gex.db
