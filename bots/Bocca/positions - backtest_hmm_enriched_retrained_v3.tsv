@@ -1,0 +1,23 @@
+botName	type	description	symbol	status	quantity	openPrice	closePrice	premium	pnl	openDate	closeDate	underlyingOpen	underlyingClose	entry_time	entry_date	hmm_ntime	hmm_state	hmm_label	hmm_version	net_gex_b	net_gex_sign	net_gex_pct	net_gex_pct_bucket	vix	vix_bucket	cross_bot_overlap	gex_total_pct	gex_above_pct	gex_above_call_pct	gex_profile_combined	gex_profile	hmm_dominance	hmm_kcs	hmm_key_call_vol	hmm_key2_call_vol	hmm_total_put_gex
+															2026-01-02	1330	0	Negative Volatile	hmm-v3-tod-20260803T164126Z	-18.21	Negative GEX	9.8	0-25	14.86	<15		55.2	56.4	26.8	8.31	55.2 / 56.4A / 26.8C	20.03	7.38	61.51	28.84	-25.8514
+															2026-01-08	1330	2	Negative Trending	hmm-v3-tod-20260803T164126Z	-5.33	Negative GEX	41.3	25-50	15.47	15-18		51.0	49.2	49.8	12.5	51.0 / 49.2A / 49.8C	14.4	8.07	73.31	73.42	-18.8363
+															2026-01-13	1330	2	Negative Trending	hmm-v3-tod-20260803T164126Z	-4.34	Negative GEX	44.8	25-50	15.93	15-18		32.4	57.7	46.0	8.49	32.4 / 57.7A / 46.0C	12.24	6.86	21.39	49.25	-15.6495
+															2026-01-22	1330	1	Positive Weakening	hmm-v3-tod-20260803T164126Z	24.88	Positive GEX	83.2	75-100	15.5	15-18		64.8	52.0	88.5	29.45	64.8 / 52.0A / 88.5C	12.5	7.53	63.58	51.94	-6.2794
+															2026-01-23	1330	0	Negative Volatile	hmm-v3-tod-20260803T164126Z	5.05	Positive GEX	57.3	50-75	15.68	15-18		90.3	54.8	60.7	29.94	90.3 / 54.8A / 60.7C	18.58	7.68	22.38	44.56	-24.0918
+															2026-05-01	1330	1	Positive Weakening	hmm-v3-tod-20260803T164126Z	52.45	Positive GEX	99.3	75-100	16.81	15-18		94.5	45.8	97.8	42.1	94.5 / 45.8A / 97.8C	15.84	9.17	68.97	40.58	-4.1127
+															2026-05-21	1330	2	Negative Trending	hmm-v3-tod-20260803T164126Z	13.0	Positive GEX	66.4	50-75	17.0	15-18		39.3	54.5	87.6	18.62	39.3 / 54.5A / 87.6C	8.96	6.09	72.33	80.54	-8.2123
+															2026-05-22	1330	3	Positive Stable	hmm-v3-tod-20260803T164126Z	36.63	Positive GEX	92.3	75-100	16.58	15-18		81.4	24.3	95.2	18.74	81.4 / 24.3A / 95.2C	25.55	13.56	94.03	39.13	-5.1178
+															2026-05-28	1330	1	Positive Weakening	hmm-v3-tod-20260803T164126Z	38.8	Positive GEX	94.4	75-100	15.8	15-18		82.1	63.5	97.8	50.3	82.1 / 63.5A / 97.8C	19.86	8.55	87.0	59.05	-4.2429
+															2026-05-29	1330	1	Positive Weakening	hmm-v3-tod-20260803T164126Z	43.53	Positive GEX	97.2	75-100	15.28	15-18		97.9	53.0	95.9	49.81	97.9 / 53.0A / 95.9C	10.02	6.69	64.05	124.64	-11.4107
+															2026-06-01	1330	3	Positive Stable	hmm-v3-tod-20260803T164126Z	31.29	Positive GEX	88.8	75-100	15.83	15-18		96.6	11.7	93.3	10.59	96.6 / 11.7A / 93.3C	22.69	15.0	116.51	84.04	-15.9276
+															2026-06-02	1330	1	Positive Weakening	hmm-v3-tod-20260803T164126Z	13.36	Positive GEX	67.1	50-75	15.99	15-18		86.2	44.7	83.7	32.55	86.2 / 44.7A / 83.7C	21.03	10.8	64.12	71.38	-18.3412
+															2026-06-04	1330	0	Negative Volatile	hmm-v3-tod-20260803T164126Z	7.2	Positive GEX	59.4	50-75	15.4	15-18		68.3	39.4	75.5	20.53	68.3 / 39.4A / 75.5C	11.0	6.08	92.56	75.38	-16.3378
+															2026-06-15	1330	1	Positive Weakening	hmm-v3-tod-20260803T164126Z	24.62	Positive GEX	81.8	75-100	16.14	15-18		48.3	48.1	90.5	20.89	48.3 / 48.1A / 90.5C	9.11	6.09	84.44	86.08	-3.5908
+															2026-06-16	1330	2	Negative Trending	hmm-v3-tod-20260803T164126Z	-7.8	Negative GEX	30.8	25-50	15.86	15-18		47.6	49.6	37.5	8.93	47.6 / 49.6A / 37.5C	10.65	6.66	17.32	8.65	-19.7539
+															2026-06-18	1330	3	Positive Stable	hmm-v3-tod-20260803T164126Z	4.2	Positive GEX	55.9	50-75	16.67	15-18		76.6	32.6	57.1	14.33	76.6 / 32.6A / 57.1C	26.3	13.64	101.84	57.66	-19.9146
+															2026-06-30	1330	3	Positive Stable	hmm-v3-tod-20260803T164126Z	41.29	Positive GEX	95.1	75-100	16.63	15-18		100.0	73.8	72.9	53.8	100.0 / 73.8A / 72.9C	35.82	18.44	161.96	62.32	-23.86
+															2026-07-02	1330	0	Negative Volatile	hmm-v3-tod-20260803T164126Z	-8.31	Negative GEX	28.7	25-50	16.91	15-18		71.7	60.7	44.2	19.32	71.7 / 60.7A / 44.2C	17.82	9.03	24.61	10.45	-24.8203
+															2026-07-06	1330	1	Positive Weakening	hmm-v3-tod-20260803T164126Z	25.3	Positive GEX	83.9	75-100	15.97	15-18		69.7	56.7	86.0	33.65	69.7 / 56.7A / 86.0C	20.01	7.08	95.9	115.91	-7.6683
+															2026-07-07	1330	2	Negative Trending	hmm-v3-tod-20260803T164126Z	-4.7	Negative GEX	42.7	25-50	15.61	15-18		49.0	50.5	48.6	12.03	49.0 / 50.5A / 48.6C	10.12	6.12	98.29	66.67	-18.3906
+															2026-07-13	1330	0	Negative Volatile	hmm-v3-tod-20260803T164126Z	-8.84	Negative GEX	25.9	25-50	16.64	15-18		58.6	63.7	47.0	17.66	58.6 / 63.7A / 47.0C	10.66	6.84	19.84	38.75	-21.8345
+															2026-07-16	1330	2	Negative Trending	hmm-v3-tod-20260803T164126Z	-7.12	Negative GEX	35.0	25-50	16.47	15-18		41.4	42.2	49.7	8.81	41.4 / 42.2A / 49.7C	13.55	8.38	60.3	49.68	-18.846

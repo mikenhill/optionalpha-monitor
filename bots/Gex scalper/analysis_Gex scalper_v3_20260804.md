@@ -13,7 +13,7 @@ This report supersedes any previous `analysis_Gex scalper_*.md` found in `bots\G
 
 The Gex scalper bot is an Iron Butterfly strategy with 75 closed trades. Overall P/L is $2,538 with a 54.7% win rate.
 
-**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: $-198 on 35 trades; Positive GEX: $2,736 on 40 trades). Apply the recommended operating gates before deploying or increasing size.
+**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: $-198 on 35 trades; Positive GEX: $2,736 on 40 trades). Positive GEX is the stronger condition. Apply the recommended operating gates before deploying or increasing size.
 
 ## Data and method
 
@@ -105,24 +105,24 @@ There are 34 losing trades. The worst 10 are shown below.
 
 - **Median absolute daily SPX move (entry → close):** 0.40%
 - **Largest absolute daily move:** 100.00%
-- **Median overnight gap:** 0.26%
+- **Median overnight gap:** 0.06%
 
 ## Recommended operating rules
 
 | # | Rule | Rationale |
 | --- | --- | --- |
-| 1 | **Trade only when Net GEX sign = Negative GEX** | Negative GEX produced $-198 on 35 trades vs $2,736 on 40 trades for Positive GEX. |
-| 2 | **Require VIX ≥ 18 at entry** | Higher VIX buckets historically improved win rate and P/L for this bot. |
-| 3 | **Avoid Positive Stable / Positive Weakening HMM regimes** | Positive regimes indicate dealer long-gamma / pinning conditions, adverse for short butterfly. |
+| 1 | **Trade only when Net GEX sign = Positive GEX** | Positive GEX produced $2,736 on 40 trades vs $-198 on 35 trades for Negative GEX. |
+| 2 | **Prefer VIX in the 15-18 range at entry** | The 15-18 bucket produced $1,192 on 39 trades, the best VIX bucket in this sample. |
+| 3 | **Avoid the Negative Volatile HMM regime** | It produced $-1,466 on 19 trades, the worst performance in this sample. |
 | 4 | **Skip when underlying price sits inside the butterfly body at entry with low VIX** | High pinning risk and limited reward. |
 | 5 | **Cap daily/account risk** | Low win-rate strategies require conservative sizing to survive streaks. |
 | 6 | **Treat cross-bot overlap days as one risk unit** | Overlapping entries are not independent observations. |
 
 ## Recommended configuration tests
 
-1. Add a live Net GEX sign filter so the bot skips entries when `net_gex_sign` is Positive GEX.
-2. Add a VIX ≥ 18 gate at the scheduled entry time.
-3. Test a tighter VIX 18–20 bucket versus VIX ≥ 18.
+1. Add a live Net GEX sign filter so the bot skips entries when `net_gex_sign` is Negative GEX.
+2. Add a VIX 15-18 gate at the scheduled entry time.
+3. Test the adjacent VIX buckets around 15-18 to see if the edge is concentrated in a narrower range.
 4. Test dynamic position sizing based on the distance from underlying price to the short strike.
 5. Backtest widening the wings when VIX is high.
 6. Collect more trades under each HMM regime before trusting small-sample regime results.
@@ -138,4 +138,4 @@ There are 34 losing trades. The worst 10 are shown below.
 
 ## Bottom line
 
-Gex scalper is marginally profitable (+$2,538) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Negative Net GEX and VIX ≥ 18** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.
+Gex scalper is marginally profitable (+$2,538) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Net GEX sign = Positive GEX and prefer VIX in the 15-18 range** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.

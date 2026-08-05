@@ -21,6 +21,18 @@ from controllers.gex_calculations import (
 DB_PATH = ROOT / 'gex.db'
 BOTS_ROOT = ROOT / 'bots'
 
+OUTPUT_COLUMNS = [
+    'botName', 'type', 'description', 'symbol', 'status', 'quantity',
+    'openPrice', 'closePrice', 'premium', 'pnl', 'openDate', 'closeDate',
+    'underlyingOpen', 'underlyingClose', 'entry_time', 'entry_date',
+    'hmm_ntime', 'hmm_state', 'hmm_label', 'hmm_version',
+    'net_gex_b', 'net_gex_sign', 'net_gex_pct', 'net_gex_pct_bucket',
+    'vix', 'vix_bucket', 'cross_bot_overlap',
+    'gex_total_pct', 'gex_above_pct', 'gex_above_call_pct',
+    'gex_profile_combined', 'gex_profile', 'hmm_dominance', 'hmm_kcs',
+    'hmm_key_call_vol', 'hmm_key2_call_vol', 'hmm_total_put_gex',
+]
+
 
 def parse_entry_datetime(row: dict):
     """Return (ndate, ntime) from the TSV row."""
@@ -102,32 +114,13 @@ def main():
             rows = list(reader)
             fieldnames = list(reader.fieldnames) if reader.fieldnames else []
 
-        new_fieldnames = fieldnames + [
-            'hmm_label_new',
-            'hmm_state_new',
-            'hmm_version_new',
-            'gex_total_pct',
-            'gex_above_pct',
-            'gex_above_call_pct',
-            'gex_profile_combined',
-            'gex_profile',
-            'hmm_dominance',
-            'hmm_kcs',
-            'hmm_key_call_vol',
-            'hmm_key2_call_vol',
-            'hmm_total_put_gex',
-        ]
-
         with open(out_path, 'w', newline='', encoding='utf-8') as f:
-            writer = csv.DictWriter(f, fieldnames=new_fieldnames, delimiter='\t', extrasaction='ignore')
+            writer = csv.DictWriter(f, fieldnames=OUTPUT_COLUMNS, delimiter='\t', extrasaction='ignore')
             writer.writeheader()
 
             for row in rows:
                 ndate, ntime = parse_entry_datetime(row)
                 defaults = {
-                    'hmm_label_new': '',
-                    'hmm_state_new': '',
-                    'hmm_version_new': '',
                     'gex_total_pct': '',
                     'gex_above_pct': '',
                     'gex_above_call_pct': '',
@@ -170,9 +163,10 @@ def main():
 
                 if snap:
                     snap_ntime, hmm_state, hmm_label, hmm_version, data_json, uprice = snap
-                    defaults['hmm_state_new'] = '' if hmm_state is None else hmm_state
-                    defaults['hmm_label_new'] = '' if hmm_label is None else hmm_label
-                    defaults['hmm_version_new'] = '' if hmm_version is None else hmm_version
+                    defaults['hmm_ntime'] = snap_ntime
+                    defaults['hmm_state'] = '' if hmm_state is None else hmm_state
+                    defaults['hmm_label'] = '' if hmm_label is None else hmm_label
+                    defaults['hmm_version'] = '' if hmm_version is None else hmm_version
 
                     try:
                         strikes = json.loads(data_json)

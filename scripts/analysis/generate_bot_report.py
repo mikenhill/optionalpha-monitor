@@ -178,6 +178,15 @@ def load_rows(tsv_path):
     return rows
 
 
+def _trade_date(r):
+    for key in ('date', 'entry_date', 'openDate', 'closeDate'):
+        d = r.get(key)
+        if d:
+            d = str(d).strip()
+            return d.split()[0] if ' ' in d else d
+    return None
+
+
 def add_market_context(rows):
     if not DB_PATH.exists():
         return rows
@@ -188,7 +197,7 @@ def add_market_context(rows):
     sorted_dates = sorted(close_by_date.keys())
     date_idx = {d: i for i, d in enumerate(sorted_dates)}
     for r in rows:
-        d = r.get('date')
+        d = _trade_date(r)
         pc = None
         if d:
             try:
@@ -257,14 +266,19 @@ def generate(bot_dir_arg, report_date=None):
     slug = common.slugify(bot_name)
     tsv_path = find_tsv(bot_dir, slug=slug)
     config_path = find_config(bot_dir)
-    report_path = bot_dir / f"analysis_{bot_name}_v3_{report_date or datetime.now().strftime('%Y%m%d')}.md"
+    report_date_str = report_date or datetime.now().strftime('%Y%m%d')
+    report_date_display = f"{report_date_str[:4]}-{report_date_str[4:6]}-{report_date_str[6:]}" if len(report_date_str) == 8 and report_date_str.isdigit() else (report_date or datetime.now().strftime('%Y-%m-%d'))
+    report_path = bot_dir / f"analysis_{bot_name}_v3_{report_date_str}.md"
 
     rows = add_market_context(load_rows(tsv_path))
     n = len(rows)
     if n == 0:
         raise ValueError('No trades in TSV')
-    date_range = sorted({r.get('date') for r in rows})
-    start_date, end_date = date_range[0], date_range[-1]
+    date_range = sorted({d for d in (_trade_date(r) for r in rows) if d})
+    if date_range:
+        start_date, end_date = date_range[0], date_range[-1]
+    else:
+        start_date, end_date = 'Unknown', 'Unknown'
 
     pnls = [r['_pnl'] for r in rows]
     wins = [p for p in pnls if p > 0]
@@ -301,12 +315,36 @@ def generate(bot_dir_arg, report_date=None):
     breached = [r for r in rows if r['_body_breached']]
     non_breached = [r for r in rows if r['_body_breached'] is False]
 
+    # Data-driven recommendations: compute the better Net GEX sign, best VIX bucket, and worst HMM regime(s).
+    neg = bucket_stats(by_sign['Negative GEX']) if 'Negative GEX' in by_sign else None
+    pos = bucket_stats(by_sign['Positive GEX']) if 'Positive GEX' in by_sign else None
+    if neg and pos:
+        if pos['total'] > neg['total']:
+            best_sign, worst_sign = 'Positive GEX', 'Negative GEX'
+            best_sign_stat, worst_sign_stat = pos, neg
+        else:
+            best_sign, worst_sign = 'Negative GEX', 'Positive GEX'
+            best_sign_stat, worst_sign_stat = neg, pos
+    else:
+        best_sign = worst_sign = None
+        best_sign_stat = worst_sign_stat = None
+
+    vix_stats = {b: bucket_stats(rows) for b, rows in by_vix_bucket.items() if b != 'UNKNOWN'}
+    best_vix = max(vix_stats.items(), key=lambda x: x[1]['total'])[0] if vix_stats else None
+
+    regime_stats = {label: bucket_stats(rows) for label, rows in by_regime.items() if label != 'UNKNOWN'}
+    worst_regimes = sorted([l for l, s in regime_stats.items() if s['total'] < 0], key=lambda l: regime_stats[l]['total'])
+
     lines = []
     lines.append(f'# {bot_name} Bot Analysis Report')
     lines.append('')
-    lines.append(f'**Report date:** {report_date or datetime.now().strftime("%Y-%m-%d")}  ')
+    lines.append(f'**Report date:** {report_date_display}  ')
     lines.append(f'**Bot folder:** `{bot_dir.relative_to(ROOT)}`  ')
-    lines.append(f'**Position log:** `{sorted(bot_dir.glob("*positions*.csv"))[0].relative_to(ROOT) if bot_dir.glob("*positions*.csv") else "n/a"}`  ')
+    try:
+        pos_log_path = common.find_position_log(bot_dir).relative_to(ROOT)
+    except Exception:
+        pos_log_path = sorted(bot_dir.glob('*positions*.csv'))[0].relative_to(ROOT) if bot_dir.glob('*positions*.csv') else 'n/a'
+    lines.append(f'**Position log:** `{pos_log_path}`  ')
     lines.append(f'**Enriched TSV:** `{tsv_path.relative_to(ROOT)}`  ')
     lines.append(f'**HMM console report:** `{next((p.name for p in bot_dir.glob("*_hmm_report.txt")), "n/a")}`  ')
     lines.append(f'**Configuration export:** `{config_path.relative_to(ROOT) if config_path else "n/a"}`  ')
@@ -321,10 +359,8 @@ def generate(bot_dir_arg, report_date=None):
     lines.append(f'The {bot_name} bot is {article} {strategy} strategy with {n} closed trades. Overall P/L is ${total_pnl:,.0f} with a {win_rate:.1f}% win rate.')
     lines.append('')
     # Recommendations differ by bot; generic summary follows.
-    if 'Negative GEX' in by_sign and 'Positive GEX' in by_sign:
-        neg = bucket_stats(by_sign['Negative GEX'])
-        pos = bucket_stats(by_sign['Positive GEX'])
-        lines.append(f'**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: ${neg["total"]:,.0f} on {neg["trades"]} trades; Positive GEX: ${pos["total"]:,.0f} on {pos["trades"]} trades). Apply the recommended operating gates before deploying or increasing size.')
+    if best_sign and neg and pos:
+        lines.append(f'**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: ${neg["total"]:,.0f} on {neg["trades"]} trades; Positive GEX: ${pos["total"]:,.0f} on {pos["trades"]} trades). {best_sign} is the stronger condition. Apply the recommended operating gates before deploying or increasing size.')
     else:
         lines.append('**Decision:** Continue as a conditional strategy. Apply the recommended operating gates before deploying or increasing size.')
     lines.append('')
@@ -414,7 +450,7 @@ def generate(bot_dir_arg, report_date=None):
     lines.append('| --- | ---:| --- | --- | ---:| ---:| --- | --- |')
     for r in loss_rows[:10]:
         move = f"{r['_underlyingOpen']:.2f} → {r['_underlyingClose']:.2f}" if r['_underlyingOpen'] is not None and r['_underlyingClose'] is not None else ''
-        lines.append(f"| {r.get('date')} | ${r['_pnl']:.0f} | {regime_label(r)} | {net_gex_sign(r)} | {r['_net_gex_pct'] if r['_net_gex_pct'] is not None else ''} | {r['_vix'] if r['_vix'] is not None else ''} | {move} | {'Yes' if r['_body_breached'] else 'No' if r['_body_breached'] is False else ''} |")
+        lines.append(f"| {_trade_date(r) or ''} | ${r['_pnl']:.0f} | {regime_label(r)} | {net_gex_sign(r)} | {r['_net_gex_pct'] if r['_net_gex_pct'] is not None else ''} | {r['_vix'] if r['_vix'] is not None else ''} | {move} | {'Yes' if r['_body_breached'] else 'No' if r['_body_breached'] is False else ''} |")
     lines.append('')
 
     lines.append('## Market-context analysis')
@@ -436,14 +472,25 @@ def generate(bot_dir_arg, report_date=None):
     lines.append('')
     lines.append('| # | Rule | Rationale |')
     lines.append('| --- | --- | --- |')
-    if 'Negative GEX' in by_sign and 'Positive GEX' in by_sign:
-        neg = bucket_stats(by_sign['Negative GEX'])
-        pos = bucket_stats(by_sign['Positive GEX'])
-        lines.append(f"| 1 | **Trade only when Net GEX sign = Negative GEX** | Negative GEX produced ${neg['total']:,.0f} on {neg['trades']} trades vs ${pos['total']:,.0f} on {pos['trades']} trades for Positive GEX. |")
+    if best_sign:
+        lines.append(f"| 1 | **Trade only when Net GEX sign = {best_sign}** | {best_sign} produced ${best_sign_stat['total']:,.0f} on {best_sign_stat['trades']} trades vs ${worst_sign_stat['total']:,.0f} on {worst_sign_stat['trades']} trades for {worst_sign}. |")
     else:
-        lines.append('| 1 | **Review Net GEX sign at entry** | Net GEX sign is a key differentiator for short-gamma strategies. |')
-    lines.append('| 2 | **Require VIX ≥ 18 at entry** | Higher VIX buckets historically improved win rate and P/L for this bot. |')
-    lines.append('| 3 | **Avoid Positive Stable / Positive Weakening HMM regimes** | Positive regimes indicate dealer long-gamma / pinning conditions, adverse for short butterfly. |')
+        lines.append('| 1 | **Review Net GEX sign at entry** | Net GEX sign is a key differentiator; data is inconclusive in this sample. |')
+    if best_vix:
+        lines.append(f"| 2 | **Prefer VIX in the {best_vix} range at entry** | The {best_vix} bucket produced ${vix_stats[best_vix]['total']:,.0f} on {vix_stats[best_vix]['trades']} trades, the best VIX bucket in this sample. |")
+    else:
+        lines.append('| 2 | **Review VIX at entry** | VIX data is unavailable for this sample. |')
+    if worst_regimes:
+        if len(worst_regimes) == 1:
+            w = worst_regimes[0]
+            lines.append(f"| 3 | **Avoid the {w} HMM regime** | It produced ${regime_stats[w]['total']:,.0f} on {regime_stats[w]['trades']} trades, the worst performance in this sample. |")
+        else:
+            joined = ' / '.join(worst_regimes)
+            total = sum(regime_stats[w]['total'] for w in worst_regimes)
+            trades = sum(regime_stats[w]['trades'] for w in worst_regimes)
+            lines.append(f"| 3 | **Avoid {joined} HMM regimes** | These produced a combined ${total:,.0f} on {trades} trades, the worst-performing regimes in this sample. |")
+    else:
+        lines.append('| 3 | **Review HMM regime at entry** | No HMM regime shows a clearly negative edge in this sample. |')
     lines.append('| 4 | **Skip when underlying price sits inside the butterfly body at entry with low VIX** | High pinning risk and limited reward. |')
     lines.append('| 5 | **Cap daily/account risk** | Low win-rate strategies require conservative sizing to survive streaks. |')
     lines.append('| 6 | **Treat cross-bot overlap days as one risk unit** | Overlapping entries are not independent observations. |')
@@ -451,9 +498,13 @@ def generate(bot_dir_arg, report_date=None):
 
     lines.append('## Recommended configuration tests')
     lines.append('')
-    lines.append('1. Add a live Net GEX sign filter so the bot skips entries when `net_gex_sign` is Positive GEX.')
-    lines.append('2. Add a VIX ≥ 18 gate at the scheduled entry time.')
-    lines.append('3. Test a tighter VIX 18–20 bucket versus VIX ≥ 18.')
+    lines.append(f'1. Add a live Net GEX sign filter so the bot skips entries when `net_gex_sign` is {worst_sign or "unfavorable"}.')
+    if best_vix:
+        lines.append(f'2. Add a VIX {best_vix} gate at the scheduled entry time.')
+        lines.append(f'3. Test the adjacent VIX buckets around {best_vix} to see if the edge is concentrated in a narrower range.')
+    else:
+        lines.append('2. Add a VIX gate at the scheduled entry time.')
+        lines.append('3. Test different VIX buckets to find the most profitable range.')
     lines.append('4. Test dynamic position sizing based on the distance from underlying price to the short strike.')
     lines.append('5. Backtest widening the wings when VIX is high.')
     lines.append('6. Collect more trades under each HMM regime before trusting small-sample regime results.')
@@ -471,7 +522,8 @@ def generate(bot_dir_arg, report_date=None):
 
     lines.append('## Bottom line')
     lines.append('')
-    lines.append(f'{bot_name} is marginally profitable (+${total_pnl:,.0f}) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Negative Net GEX and VIX ≥ 18** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.')
+    vix_clause = f' and prefer VIX in the {best_vix} range' if best_vix else ''
+    lines.append(f'{bot_name} is marginally profitable (+${total_pnl:,.0f}) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Net GEX sign = {best_sign or "the better-sign"}{vix_clause}** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.')
     lines.append('')
 
     report_path.write_text('\n'.join(lines), encoding='utf-8')

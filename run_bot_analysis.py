@@ -40,6 +40,7 @@ def main():
     parser = argparse.ArgumentParser(description='One-button bot enrichment + analysis')
     parser.add_argument('bot', help='Bot folder name (under bots/) or relative path from project root')
     parser.add_argument('--skip-enrich', action='store_true', help='Skip the first enrichment step (use existing TSV)')
+    parser.add_argument('--date', help='Report date suffix (e.g. 20260803) passed to generate_bot_report.py')
     args = parser.parse_args()
 
     bot_dir = resolve_bot_dir(args.bot)
@@ -53,7 +54,10 @@ def main():
     if not args.skip_enrich:
         run([sys.executable, 'scripts/analysis/analyze_bot_hmm.py', bot_arg])
     run([sys.executable, 'scripts/analysis/re_enrich_bots.py', bot_rel])
-    run([sys.executable, 'scripts/analysis/generate_bot_report.py', bot_rel])
+    report_cmd = [sys.executable, 'scripts/analysis/generate_bot_report.py', bot_rel]
+    if args.date:
+        report_cmd.extend(['--date', args.date])
+    run(report_cmd)
 
     print('\nDone. Check the bot folder for the enriched TSV and Markdown report.')
 

@@ -3,7 +3,7 @@
 **Report date:** 2026-08-03  
 **Bot folder:** `bots\Gex scalper`  
 **Position log:** `bots\Gex scalper\positions - backtest.csv`  
-**Enriched TSV:** `bots\Gex scalper\gex_scalper_hmm_enriched_retrained.tsv`  
+**Enriched TSV:** `bots\Gex scalper\gex_scalper_hmm_enriched_retrained_v3.tsv`  
 **HMM console report:** `gex_scalper_hmm_report.txt`  
 **Configuration export:** `bots\Gex scalper\Entry_Scanner_v1 (1).csv`  
 
@@ -13,7 +13,7 @@ This report supersedes any previous `analysis_Gex scalper_*.md` found in `bots\G
 
 The Gex scalper bot is an Iron Butterfly strategy with 75 closed trades. Overall P/L is $2,538 with a 54.7% win rate.
 
-**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: $-198 on 35 trades; Positive GEX: $2,736 on 40 trades). Apply the recommended operating gates before deploying or increasing size.
+**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: $-198 on 35 trades; Positive GEX: $2,736 on 40 trades). Positive GEX is the stronger condition. Apply the recommended operating gates before deploying or increasing size.
 
 ## Data and method
 
@@ -71,8 +71,8 @@ The Gex scalper bot is an Iron Butterfly strategy with 75 closed trades. Overall
 | --- | ---:| ---:| ---:| ---:| ---:|
 | 0-25 | 17 | 10 | 58.8% | $351 | $21 |
 | 25-50 | 19 | 7 | 36.8% | $-771 | $-41 |
-| 50-75 | 17 | 8 | 47.1% | $-958 | $-56 |
-| 75-100 | 22 | 16 | 72.7% | $3,916 | $178 |
+| 50-75 | 18 | 8 | 44.4% | $-1,388 | $-77 |
+| 75-100 | 21 | 16 | 76.2% | $4,346 | $207 |
 
 ## Outcomes by VIX bucket
 
@@ -90,39 +90,39 @@ There are 34 losing trades. The worst 10 are shown below.
 
 | Date | P/L | HMM regime | Net GEX sign | Net GEX pct | VIX | SPX open→close | Body breached |
 | --- | ---:| --- | --- | ---:| ---:| --- | --- |
-| 2026-01-16 | $-639 | Negative Volatile | Positive GEX | 53.8 | 15.5 | 6954.11 → 6843.14 |  |
-| 2026-07-22 | $-618 | Positive Weakening | Positive GEX | 64.1 | 16.8 | 7516.10 → 7419.86 |  |
-| 2026-04-13 | $-588 | Positive Weakening | Positive GEX | 70.3 | 19.61 | 6848.97 → 6907.82 |  |
-| 2026-01-02 | $-555 | Negative Volatile | Negative GEX | 9.7 | 14.81 | 6835.93 → 6901.52 |  |
-| 2026-01-21 | $-540 | Negative Trending | Negative GEX | 26.2 | 18.78 | 6828.73 → 6924.49 |  |
+| 2026-01-16 | $-639 | Negative Volatile | Positive GEX | 53.4 | 15.5 | 6954.11 → 6843.14 |  |
+| 2026-07-22 | $-618 | Positive Weakening | Positive GEX | 63.7 | 16.8 | 7516.10 → 7419.86 |  |
+| 2026-04-13 | $-588 | Positive Weakening | Positive GEX | 69.9 | 19.61 | 6848.97 → 6907.82 |  |
+| 2026-01-02 | $-555 | Negative Volatile | Negative GEX | 9.6 | 14.81 | 6835.93 → 6901.52 |  |
+| 2026-01-21 | $-540 | Negative Trending | Negative GEX | 26.0 | 18.78 | 6828.73 → 6924.49 |  |
 | 2026-01-14 | $-536 | Negative Volatile | Negative GEX | 3.4 | 17.51 | 6900.49 → 6970.09 |  |
-| 2026-06-04 | $-510 | Negative Volatile | Positive GEX | 59.3 | 15.4 | 7585.69 → 7540.13 |  |
-| 2026-06-22 | $-495 | Positive Stable | Negative GEX | 39.3 | 17.23 | 7475.81 → 7361.53 |  |
-| 2026-07-07 | $-445 | Negative Trending | Negative GEX | 42.1 | 15.66 | 7515.87 → 7463.61 |  |
-| 2026-04-30 | $-430 | Positive Weakening | Positive GEX | 75.2 | 17.37 | 7181.24 → 7240.03 |  |
+| 2026-06-04 | $-510 | Negative Volatile | Positive GEX | 58.9 | 15.4 | 7585.69 → 7540.13 |  |
+| 2026-06-22 | $-495 | Positive Stable | Negative GEX | 39.0 | 17.23 | 7475.81 → 7361.53 |  |
+| 2026-07-07 | $-445 | Negative Trending | Negative GEX | 41.8 | 15.66 | 7515.87 → 7463.61 |  |
+| 2026-04-30 | $-430 | Positive Weakening | Positive GEX | 74.7 | 17.37 | 7181.24 → 7240.03 |  |
 
 ## Market-context analysis
 
 - **Median absolute daily SPX move (entry → close):** 0.40%
 - **Largest absolute daily move:** 100.00%
-- **Median overnight gap:** 0.26%
+- **Median overnight gap:** 0.06%
 
 ## Recommended operating rules
 
 | # | Rule | Rationale |
 | --- | --- | --- |
-| 1 | **Trade only when Net GEX sign = Negative GEX** | Negative GEX produced $-198 on 35 trades vs $2,736 on 40 trades for Positive GEX. |
-| 2 | **Require VIX ≥ 18 at entry** | Higher VIX buckets historically improved win rate and P/L for this bot. |
-| 3 | **Avoid Positive Stable / Positive Weakening HMM regimes** | Positive regimes indicate dealer long-gamma / pinning conditions, adverse for short butterfly. |
+| 1 | **Trade only when Net GEX sign = Positive GEX** | Positive GEX produced $2,736 on 40 trades vs $-198 on 35 trades for Negative GEX. |
+| 2 | **Prefer VIX in the 15-18 range at entry** | The 15-18 bucket produced $1,192 on 39 trades, the best VIX bucket in this sample. |
+| 3 | **Avoid the Negative Volatile HMM regime** | It produced $-1,466 on 19 trades, the worst performance in this sample. |
 | 4 | **Skip when underlying price sits inside the butterfly body at entry with low VIX** | High pinning risk and limited reward. |
 | 5 | **Cap daily/account risk** | Low win-rate strategies require conservative sizing to survive streaks. |
 | 6 | **Treat cross-bot overlap days as one risk unit** | Overlapping entries are not independent observations. |
 
 ## Recommended configuration tests
 
-1. Add a live Net GEX sign filter so the bot skips entries when `net_gex_sign` is Positive GEX.
-2. Add a VIX ≥ 18 gate at the scheduled entry time.
-3. Test a tighter VIX 18–20 bucket versus VIX ≥ 18.
+1. Add a live Net GEX sign filter so the bot skips entries when `net_gex_sign` is Negative GEX.
+2. Add a VIX 15-18 gate at the scheduled entry time.
+3. Test the adjacent VIX buckets around 15-18 to see if the edge is concentrated in a narrower range.
 4. Test dynamic position sizing based on the distance from underlying price to the short strike.
 5. Backtest widening the wings when VIX is high.
 6. Collect more trades under each HMM regime before trusting small-sample regime results.
@@ -138,4 +138,4 @@ There are 34 losing trades. The worst 10 are shown below.
 
 ## Bottom line
 
-Gex scalper is marginally profitable (+$2,538) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Negative Net GEX and VIX ≥ 18** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.
+Gex scalper is marginally profitable (+$2,538) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Net GEX sign = Positive GEX and prefer VIX in the 15-18 range** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.

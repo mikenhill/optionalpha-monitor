@@ -3,7 +3,7 @@
 **Report date:** 2026-08-03  
 **Bot folder:** `bots\flat fly`  
 **Position log:** `bots\flat fly\positions - backtest.csv`  
-**Enriched TSV:** `bots\flat fly\flat_fly_hmm_enriched_retrained.tsv`  
+**Enriched TSV:** `bots\flat fly\flat_fly_hmm_enriched_retrained_v3.tsv`  
 **HMM console report:** `flat_fly_hmm_report.txt`  
 **Configuration export:** `bots\flat fly\Entry_Scanner_v1 (1).csv`  
 
@@ -13,7 +13,7 @@ This report supersedes any previous `analysis_flat fly_*.md` found in `bots\flat
 
 The flat fly bot is an Iron Butterfly strategy with 93 closed trades. Overall P/L is $1,101 with a 17.2% win rate.
 
-**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: $2,788 on 36 trades; Positive GEX: $-1,687 on 57 trades). Apply the recommended operating gates before deploying or increasing size.
+**Decision:** Continue as a conditional strategy. Net GEX sign is the strongest differentiator in this sample (Negative GEX: $2,788 on 36 trades; Positive GEX: $-1,687 on 57 trades). Negative GEX is the stronger condition. Apply the recommended operating gates before deploying or increasing size.
 
 ## Data and method
 
@@ -74,8 +74,8 @@ The flat fly bot is an Iron Butterfly strategy with 93 closed trades. Overall P/
 | --- | ---:| ---:| ---:| ---:| ---:|
 | 0-25 | 18 | 5 | 27.8% | $2,142 | $119 |
 | 25-50 | 25 | 6 | 24.0% | $338 | $14 |
-| 50-75 | 27 | 3 | 11.1% | $-342 | $-13 |
-| 75-100 | 23 | 2 | 8.7% | $-1,037 | $-45 |
+| 50-75 | 28 | 3 | 10.7% | $-385 | $-14 |
+| 75-100 | 22 | 2 | 9.1% | $-994 | $-45 |
 
 ## Outcomes by VIX bucket
 
@@ -93,30 +93,30 @@ There are 77 losing trades. The worst 10 are shown below.
 
 | Date | P/L | HMM regime | Net GEX sign | Net GEX pct | VIX | SPX open→close | Body breached |
 | --- | ---:| --- | --- | ---:| ---:| --- | --- |
-| 2026-01-12 | $-195 | Negative Trending | Positive GEX | 61.4 | 15.42 | 6962.56 → 6977.27 |  |
-| 2026-07-13 | $-163 | Negative Trending | Positive GEX | 51.0 | 16.06 | 7561.39 → 7515.18 |  |
-| 2026-01-07 | $-160 | Positive Weakening | Positive GEX | 93.8 | 15.07 | 6951.22 → 6920.93 |  |
-| 2026-05-04 | $-155 | Negative Trending | Negative GEX | 40.0 | 17.43 | 7230.96 → 7200.75 |  |
-| 2026-01-13 | $-150 | Negative Trending | Positive GEX | 60.7 | 15.45 | 6967.16 → 6963.74 |  |
-| 2026-04-09 | $-150 | Positive Weakening | Positive GEX | 84.8 | 20.94 | 6777.03 → 6824.66 |  |
-| 2026-06-16 | $-150 | Negative Trending | Positive GEX | 66.9 | 15.97 | 7550.99 → 7511.35 |  |
-| 2026-06-02 | $-148 | Negative Volatile | Positive GEX | 44.1 | 16.07 | 7593.70 → 7609.78 |  |
-| 2026-05-07 | $-145 | Positive Weakening | Positive GEX | 86.2 | 17.24 | 7364.54 → 7337.11 |  |
-| 2026-04-20 | $-140 | Negative Trending | Positive GEX | 55.9 | 18.83 | 7121.55 → 7109.14 |  |
+| 2026-01-12 | $-195 | Negative Trending | Positive GEX | 61.0 | 15.42 | 6962.56 → 6977.27 |  |
+| 2026-07-13 | $-163 | Negative Trending | Positive GEX | 50.7 | 16.06 | 7561.39 → 7515.18 |  |
+| 2026-01-07 | $-160 | Positive Weakening | Positive GEX | 93.2 | 15.07 | 6951.22 → 6920.93 |  |
+| 2026-05-04 | $-155 | Negative Trending | Negative GEX | 39.7 | 17.43 | 7230.96 → 7200.75 |  |
+| 2026-01-13 | $-150 | Negative Trending | Positive GEX | 60.3 | 15.45 | 6967.16 → 6963.74 |  |
+| 2026-04-09 | $-150 | Positive Weakening | Positive GEX | 84.2 | 20.94 | 6777.03 → 6824.66 |  |
+| 2026-06-16 | $-150 | Negative Trending | Positive GEX | 66.4 | 15.97 | 7550.99 → 7511.35 |  |
+| 2026-06-02 | $-148 | Negative Volatile | Positive GEX | 43.8 | 16.07 | 7593.70 → 7609.78 |  |
+| 2026-05-07 | $-145 | Positive Weakening | Positive GEX | 85.6 | 17.24 | 7364.54 → 7337.11 |  |
+| 2026-04-20 | $-140 | Negative Trending | Positive GEX | 55.5 | 18.83 | 7121.55 → 7109.14 |  |
 
 ## Market-context analysis
 
 - **Median absolute daily SPX move (entry → close):** 0.37%
 - **Largest absolute daily move:** 1.68%
-- **Median overnight gap:** 0.00%
+- **Median overnight gap:** 0.12%
 
 ## Recommended operating rules
 
 | # | Rule | Rationale |
 | --- | --- | --- |
 | 1 | **Trade only when Net GEX sign = Negative GEX** | Negative GEX produced $2,788 on 36 trades vs $-1,687 on 57 trades for Positive GEX. |
-| 2 | **Require VIX ≥ 18 at entry** | Higher VIX buckets historically improved win rate and P/L for this bot. |
-| 3 | **Avoid Positive Stable / Positive Weakening HMM regimes** | Positive regimes indicate dealer long-gamma / pinning conditions, adverse for short butterfly. |
+| 2 | **Prefer VIX in the 18-20 range at entry** | The 18-20 bucket produced $1,187 on 27 trades, the best VIX bucket in this sample. |
+| 3 | **Avoid the Positive Weakening HMM regime** | It produced $-408 on 22 trades, the worst performance in this sample. |
 | 4 | **Skip when underlying price sits inside the butterfly body at entry with low VIX** | High pinning risk and limited reward. |
 | 5 | **Cap daily/account risk** | Low win-rate strategies require conservative sizing to survive streaks. |
 | 6 | **Treat cross-bot overlap days as one risk unit** | Overlapping entries are not independent observations. |
@@ -124,8 +124,8 @@ There are 77 losing trades. The worst 10 are shown below.
 ## Recommended configuration tests
 
 1. Add a live Net GEX sign filter so the bot skips entries when `net_gex_sign` is Positive GEX.
-2. Add a VIX ≥ 18 gate at the scheduled entry time.
-3. Test a tighter VIX 18–20 bucket versus VIX ≥ 18.
+2. Add a VIX 18-20 gate at the scheduled entry time.
+3. Test the adjacent VIX buckets around 18-20 to see if the edge is concentrated in a narrower range.
 4. Test dynamic position sizing based on the distance from underlying price to the short strike.
 5. Backtest widening the wings when VIX is high.
 6. Collect more trades under each HMM regime before trusting small-sample regime results.
@@ -141,4 +141,4 @@ There are 77 losing trades. The worst 10 are shown below.
 
 ## Bottom line
 
-flat fly is marginally profitable (+$1,101) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Negative Net GEX and VIX ≥ 18** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.
+flat fly is marginally profitable (+$1,101) under current rules, but the edge is thin and the risk profile is skewed. The strongest, simplest improvement is to require **Net GEX sign = Negative GEX and prefer VIX in the 18-20 range** at entry before taking a signal. Apply that gate before increasing size or expanding the strategy.

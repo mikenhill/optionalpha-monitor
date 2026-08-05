@@ -12738,7 +12738,8 @@ if __name__ == "__main__":
     _ensure_ml_labels_current()
     _ensure_ml_models_table()
     _ensure_ml_predictions_table()
-    _maybe_retrain_ml_models()
+    # Retrain ML models in the background so the server starts immediately.
+    threading.Thread(target=_maybe_retrain_ml_models, daemon=True).start()
     _backfill_prediction_outcomes()
     _ensure_spx_open_prices_table()
     _populate_spx_open_prices_from_csv()  # fill spx_open_prices from CSV (ignores existing)
@@ -12755,23 +12756,6 @@ if __name__ == "__main__":
     # _HISTORY_CACHE.clear()  # REMOVED: no longer needed
     # _populate_metric_history()  # populate EOD metric values from histograms - DISABLED TEMPORARILY
     _ensure_percentile_history_table()
-    # _populate_percentile_history()  # populate time-slot percentiles for rankings - DISABLED TEMPORARILY
-    _ensure_narratives_table()
-    # _train_hmm()  # train on startup if model is missing or >7 days old; also backfills HMM labels - DISABLED TEMPORARILY
-    # _backfill_hmm_labels_for_snapshot(only_null=True)  # fill labels for any newly added snapshots - DISABLED TEMPORARILY
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=5050)
-    args = parser.parse_args()
-    PORT = args.port
-    def open_browser():
-        import time; time.sleep(1.2)
-        webbrowser.open(f"http://localhost:{PORT}")
-    threading.Thread(target=open_browser, daemon=True).start()
-    print(f"GEX Viewer running at http://localhost:{PORT}")
-    print("Bot routes:", [str(r) for r in app.url_map.iter_rules() if 'bot' in str(r)])
-    print("Press Ctrl+C to stop.")
-    app.run(port=PORT, debug=False)
     # _populate_percentile_history()  # populate time-slot percentiles for rankings - DISABLED TEMPORARILY
     _ensure_narratives_table()
     # _train_hmm()  # train on startup if model is missing or >7 days old; also backfills HMM labels - DISABLED TEMPORARILY
