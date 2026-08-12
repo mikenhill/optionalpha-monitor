@@ -1,5 +1,134 @@
 # Session Notes
 
+## 2026-08-10
+
+### Active Work
+
+Fix HMM time-of-day median handling for live snapshots, remove broken volume-dependent features from HMM feature selection, and update the profit-driven selection notebook to use bucket-based medians and all 9 bots.
+
+### Root Cause: Missing TOD Medians for Live Snapshots
+
+Live snapshots arrive at arbitrary times (1101, 1137, etc.) but the HMM's time-of-day medians were keyed by exact `ntime`. When a live `ntime` wasn't in the training data (e.g. 1137 had no historical median), `.get(ntime, 0)` returned 0, making the residual equal the raw value — completely un-normalized. This caused unreliable HMM labels for live snapshots.
+
+**Fix:** Introduced 14 time-of-day buckets (`HMM_BUCKET_TIMES = [935, 1000, 1030, 1100, 1130, 1200, 1230, 1300, 1330, 1400, 1430, 1500, 1530, 1555]`) where historical data is concentrated (~396 snapshots per bucket). Both training (`_build_hmm_matrix`) and prediction (`_snap_to_hmm_row`) now snap any `ntime` to the nearest bucket via `_snap_to_bucket()`. This ensures medians are always based on enough data, even when a live snapshot arrives at an unusual time.
+
+### Root Cause: Volume Features Broken for 53% of Training Data
+
+The OptionAlpha API format change on Nov 14, 2025 (documented in the 2026-08-05 entry) means `cvol`/`pvol` fields are absent for all pre-Nov 14, 2025 data. Two of the 6 current HMM features (`key_call_vol`, `key2_call_vol`) are 0 for 53% of training data (3,004 of 5,623 snapshots) but have real values (~20,000) at live prediction time. The HMM effectively trained on 4 features but is fed 6 at prediction time, with the 2 extra features injecting massive un-normalized values.
+
+**Decision: Option A — remove volume features entirely from HMM feature selection.** The 7 volume-dependent features (`key_call_vol`, `key2_call_vol`, `key_put_vol`, `key2_put_vol`, `total_call_vol`, `total_put_vol`, `vol_ratio`) are excluded from the candidate pool. The HMM trains on 24 features with full historical coverage (both API formats). Volume data still exists in the system and is displayed in the GEX UI — it's just not used as HMM inputs.
+
+**Alternative considered (Option B):** Start the GEX dataset from Nov 14, 2025 to keep volume features. Rejected because Bocca Jack has 99 trades from Jan–Nov 2025 (18% of all bot trades) that would be lost, and the PCA importance of volume features measures variance not predictive profit power. The profit notebook will validate whether volume features are truly missed.
+
+### Changes Made
+
+1. **`gex_viewer.py` — bucket-based TOD medians**
+   - Added `HMM_BUCKET_TIMES` constant (14 buckets at ~30-minute intervals).
+   - Added `_snap_to_bucket(ntime)` function.
+   - Updated `_build_hmm_matrix()` to compute medians per bucket (`df.groupby("ntime_bucket")`) instead of per-ntime.
+   - Updated `_snap_to_hmm_row()` to always snap to nearest bucket (not just when exact match is missing).
+
+2. **`gex_hmm_profit_selection.ipynb` — volume features excluded, bucket medians, 24 candidate features**
+   - Added `VOLUME_DEPENDENT_FEATURES` set (7 features excluded).
+   - Reduced `ALL_FEATURES` from 31 to 24 (only features with full historical coverage).
+   - Added `HMM_BUCKET_TIMES` and `snap_to_bucket()` for bucket-based medians.
+   - Updated `train_hmm()` and `label_all_snapshots()` to use `ntime_bucket` column.
+   - Added "fixed baseline" comparison (current features minus broken volume features).
+   - Updated title markdown explaining the API format change and volume exclusion.
+   - Updated baseline scoring cell to warn about volume features in baseline.
+
+3. **`hmm_feature_sets.json` — warnings added**
+   - fset-001 notes updated with warning about `key_call_vol`/`key2_call_vol` being broken.
+   - fset-002 notes updated with warning about `key_call_vol`/`vol_ratio` being broken.
+
+### Pending Items
+
+1. **Add all 9 bots to the profit notebook** — currently only 5 bots are in `BOT_PATHS`. Missing: Bocca Jack (181 trades, 99 pre-Nov 14), Bocca gap (50), Kirk SCS (45), Kirk SPS (12). Bocca Jack is the largest bot and the only one with pre-Nov 14 trades.
+2. **Run the profit notebook** — execute greedy forward selection over 24 features × 9 bots to find the optimal 6-feature set.
+3. **Retrain HMM** — after the profit notebook identifies the winning feature set, retrain the HMM via the GEX app admin UI. This will apply both the bucket medians and the new feature set in one pass.
+4. **Re-enrich all bots** — run `re_enrich_bots.py` then `run_bot_analysis.py` per bot after HMM retrain.
+5. **Backfill bot CSVs** — user to update `positions - backtest.csv` files for the 8 bots that currently start at Jan 2026 to extend back to Jan 2025. No code changes needed — the notebook reads CSVs at run time.
+6. **Wire GEX app to read from `hmm_feature_sets.json`** — the refactor to make the app read feature sets from the registry instead of hardcoding them in 6 files.
+
+### Key Findings
+
+- The OptionAlpha API format change on Nov 14, 2025 is documented in the 2026-08-05 entry. Volume fields (`cvol`/`pvol`) are genuinely absent from pre-Nov 14 data — not fixable on our side.
+- All 9 bots have 557 total trades: 99 pre-Nov 14 (all Bocca Jack), 458 post-Nov 14.
+- Bocca Jack is the only bot with pre-Nov 14 trades (Jan 2025 onward) and is the largest bot by trade count (181).
+- The current HMM model (`hmm-v3-tod-20260805T150549Z`) uses per-ntime medians and includes 2 broken volume features. It needs retraining.
+- The "fixed baseline" (current 4 working features) already shows improvement: best-skip P/L improvement flipped from -$247.6 to +$49.6.
+
+---
+
+## 2026-08-05
+
+### Active Work
+
+Fix a GEX data discrepancy where `Net GEX` and volume/OI fields showed as zero for 2025 dates (e.g. 2025-11-03) in bot analysis reports, despite the raw OptionAlpha API returning non-zero values. Add admin UI buttons for GEX profile backfill and full percentile rebuild. Determine which post-load rebuild steps are still required after the fix.
+
+### Root Cause
+
+The OptionAlpha API returns **two different JSON formats** depending on the **snapshot date** (not the API call time):
+
+- **Pre-Nov 14, 2025** (NESTED format): Each strike has nested `call`/`put` dict objects with `oi`, `gamma`, `mid`. Top-level fields include `net`, `abs`, `cg`, `pg`, `coi`, `poi`, `cotm`, `potm` — but **no `total`**, **no `cvol`/`pvol`**.
+- **Nov 14, 2025 onward** (FLAT format): All fields are top-level: `cg`, `pg`, `abs`, `coi`, `net`, `poi`, `cotm`, `cvol`, `pvol`, `pcmag`, `total`, `strike`.
+
+The transition is **snapshot-date related** (OptionAlpha changed internal storage on Nov 14, 2025), not API-call-time related. Fetching 2025 data in 2026 still returns the old nested format.
+
+**Impact:** `calculate_net_gex()` in `controllers/gex_calculations.py` was reading `r.get("total", 0)`, which returned 0 for all 215 affected dates (3004 snapshots). Volume fields (`cvol`/`pvol`) are genuinely absent from the API for pre-Nov 14, 2025 data — the nested `call`/`put` objects only contain `oi`, `gamma`, `mid`. This is an OptionAlpha data limitation, not fixable on our side.
+
+### Changes Made
+
+1. **Fixed `calculate_net_gex()` in `controllers/gex_calculations.py:76-77`**
+   - Now uses `r.get("net", 0) or r.get("total", 0) or 0` to handle both API formats.
+   - This is the primary fix — `net` is present in both formats; `total` is only in the new format.
+
+2. **Added normalization in `_fetch_and_store()` in `gex_viewer.py:11511-11513`**
+   - New data fetched from the API now gets `total` populated from `net` if missing, ensuring backward compatibility for any downstream code that reads `total`.
+
+3. **Backfilled existing DB data**
+   - Ran a one-time script to add `total` field from `net` in all 3004 existing snapshots that were missing it (all 2025 dates through Nov 13).
+   - Recalculated `percentile_history` for all 111 time slots.
+   - Backfilled `gex_profile_metrics` table (5587 snapshots updated).
+
+4. **Added admin UI buttons to `templates/gex_admin.html`**
+   - "GEX Profile Backfill" button → calls `/api/admin/backfill-gex-profile` route.
+   - "Backfill Percentiles (recompute all time slots)" button → calls `/api/gex/backfill-percentiles` route.
+
+5. **Added `/api/admin/backfill-gex-profile` API route in `gex_viewer.py`**
+   - Exposes the existing `_backfill_gex_profile_table()` function for on-demand backfill.
+
+6. **Refactored `_backfill_gex_profile_table()` in `gex_viewer.py`**
+   - Now uses a single `_db()` connection for efficiency instead of opening/closing per row.
+
+### Post-Fix Rebuild Steps
+
+After the data fix, the following rebuild steps are required (in order):
+
+1. **GEX Admin → Train HMM (force)** — HMM features include `net_gex` (was 0 for all 2025 dates). Model must be retrained; this also updates stored `hmm_label`/`hmm_state` in `gex_strike_window`.
+2. **ML page → Rebuild All Labels** — Rebuilds `ml_labels` with correct HMM labels + flip levels. Must run after HMM retrain.
+3. **ML page → Run Full Workflow (Force ML Retrain checked)** — Retrains classifiers with corrected features/labels. Must run after Rebuild All Labels.
+4. **Re-run bot enrichment/analysis per bot** with v4/v5 suffix — Uses all corrected data above.
+
+**Not required:**
+- Magnet compute — uses `abs`, `cg`, `pg`, `strike` fields which were always present and correct in both API formats.
+
+### Key Findings
+
+- The OptionAlpha API format transitioned on **Nov 14, 2025** from a nested `call`/`put` object format to a flat top-level format.
+- 215 dates (Jan 2 – Nov 13, 2025) were affected, totaling 3004 snapshots.
+- `net` field is present in both formats and is the reliable field for Net GEX.
+- `total` field is only in the new format; `cvol`/`pvol` are only in the new format.
+- Volume-based metrics (`total_call_vol`, `total_put_vol`, `key_call_vol`, `key2_call_vol`) will be 0 for pre-Nov 14, 2025 dates — this is an OptionAlpha data limitation.
+- The `--date` flag in `run_bot_analysis.py` only affects the report filename suffix, not the TSV filenames.
+
+### Pending Items
+
+1. Complete the post-fix rebuild steps (HMM retrain → Rebuild Labels → Full Workflow → bot re-analysis).
+2. Consider adding a data-format detection warning when fetching historical data that returns the nested format (to alert the user that volume fields will be absent).
+
+---
+
 ## 2026-08-04
 
 ### Active Work

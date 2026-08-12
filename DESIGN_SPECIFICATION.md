@@ -488,6 +488,26 @@ CREATE TABLE wall_performance_history (
 
 ---
 
+### OptionAlpha API Data Formats
+
+The OptionAlpha `histgex` API returns **two different JSON formats** depending on the snapshot date:
+
+| Format | Date Range | Key Differences |
+|--------|-----------|-----------------|
+| **NESTED** | Pre-Nov 14, 2025 | Nested `call`/`put` dict objects (`oi`, `gamma`, `mid`); top-level `net`, `abs`, `cg`, `pg`, `coi`, `poi`; **no `total`**, **no `cvol`/`pvol`** |
+| **FLAT** | Nov 14, 2025+ | All fields top-level: `cg`, `pg`, `abs`, `coi`, `net`, `poi`, `cvol`, `pvol`, `total`, `strike` |
+
+The format is **snapshot-date dependent** (OptionAlpha changed internal storage on Nov 14, 2025), not API-call-time dependent. Fetching 2025 data in 2026 still returns the nested format.
+
+**Code handling:**
+- `calculate_net_gex()` uses `r.get("net", 0) or r.get("total", 0) or 0` — `net` is present in both formats.
+- `_fetch_and_store()` normalizes by adding `total` from `net` if missing.
+- Volume fields (`cvol`/`pvol`) are genuinely absent for pre-Nov 14, 2025 data — an OptionAlpha limitation. Volume-based metrics will be 0 for those dates.
+
+**Key Architectural Decision:** No flat summary columns in `gex_strike_window`. All metrics computed on-demand from raw JSON.
+
+---
+
 ### ML Features
 
 **ML_FEATURES array (28 features total):**
@@ -804,9 +824,22 @@ CREATE TABLE wall_performance_history (
 - Easier to backfill/reprocess
 - Trade-off: CPU vs storage (computation at query time)
 
-### 2. HMM Trained on RTH Only
-**Decision:** HMM trained only on `ntime >= 930` (regular trading hours). The `_build_hmm_matrix` path uses `ntime >= 930`; the `_backfill_hmm_labels_for_snapshot` path that writes `hmm_label` uses `ntime >= 935`, creating a small 5-minute coverage gap that is a known inconsistency, not a correctness bug.  
-**Rationale:** Pre-market data has different characteristics.
+### 2. HMM Trained on RTH Only with Bucket-Based TOD Medians
+**Decision:** HMM trained only on `ntime >= 930` (regular trading hours). Time-of-day medians are computed per **bucket** (14 buckets at ~30-minute intervals: 935, 1000, 1030, 1100, 1130, 1200, 1230, 1300, 1330, 1400, 1430, 1500, 1530, 1555), not per exact `ntime`. Live snapshots are snapped to the nearest bucket via `_snap_to_bucket()`.
+**Rationale:**
+- Pre-market data has different characteristics.
+- Historical snapshots cluster at ~30-minute intervals (~396 per bucket). Per-ntime medians were unreliable for sparse times and missing entirely for live ntimes not in training data.
+- Bucket snapping ensures medians are always based on enough data (~396 snapshots), even when live snapshots arrive at arbitrary times (1101, 1137, etc.).
+- The `_build_hmm_matrix` path uses `ntime >= 930`; the `_backfill_hmm_labels_for_snapshot` path that writes `hmm_label` uses `ntime >= 935`, creating a small 5-minute coverage gap that is a known inconsistency, not a correctness bug.
+
+### 2a. HMM Volume Features Excluded
+**Decision:** 7 volume-dependent features are excluded from HMM feature selection: `key_call_vol`, `key2_call_vol`, `key_put_vol`, `key2_put_vol`, `total_call_vol`, `total_put_vol`, `vol_ratio`.
+**Rationale:**
+- The OptionAlpha API format changed on Nov 14, 2025. Pre-Nov 14 data (NESTED format) has no `cvol`/`pvol` fields, so these features are 0 for 53% of training data (3,004 of 5,623 snapshots).
+- The HMM trained on 0-valued volume features but receives real values (~20,000) at live prediction time, creating massive un-normalized residuals that dominate the scaled input.
+- 24 features with full historical coverage (both API formats) remain available for selection.
+- Volume data still exists in the system and is displayed in the GEX UI — it's just not used as HMM inputs.
+- See `session_notes.md` 2026-08-05 and 2026-08-10 entries for full details.
 
 ### 3. Vol Regime Binary Classification
 **Decision:** Collapse NORMAL and TIGHT to TIGHT during training  
@@ -972,6 +1005,28 @@ optionalpha-monitor/
 ---
 
 ## 11. Version History
+
+**2026-08-10 (HMM bucket medians + volume feature exclusion):**
+- Discovered that live snapshots arriving at arbitrary ntimes (1101, 1137, etc.) had no matching time-of-day medians in the stored HMM model, causing `.get(ntime, 0)` to return 0 and producing un-normalized residuals equal to raw feature values.
+- Added 14 time-of-day buckets (`HMM_BUCKET_TIMES = [935, 1000, 1030, 1100, 1130, 1200, 1230, 1300, 1330, 1400, 1430, 1500, 1530, 1555]`) where historical data is concentrated (~396 snapshots per bucket).
+- Updated `_build_hmm_matrix()` and `_snap_to_hmm_row()` in `gex_viewer.py` to snap any ntime to the nearest bucket for median computation.
+- Discovered that 2 of the 6 current HMM features (`key_call_vol`, `key2_call_vol`) are 0 for 53% of training data (pre-Nov 14, 2025 API format has no `cvol`/`pvol`), making them broken for live prediction.
+- Excluded 7 volume-dependent features from HMM feature selection. 24 features with full historical coverage remain.
+- Updated `gex_hmm_profit_selection.ipynb` to use bucket medians, 24 candidate features, and added "fixed baseline" comparison.
+- Updated `hmm_feature_sets.json` with warnings on fset-001 and fset-002 about volume feature limitations.
+- Pending: HMM retrain with bucket medians + new feature set, bot re-enrichment, wire app to read from registry.
+- All 9 bots identified: 557 total trades (99 pre-Nov 14 from Bocca Jack, 458 post-Nov 14). Profit notebook currently includes only 5 bots — needs updating to include all 9.
+
+**2026-08-05 (GEX API format fix — Net GEX zero for 2025 dates):**
+- Discovered the OptionAlpha API returns two different JSON formats depending on snapshot date: a NESTED format (pre-Nov 14, 2025) with nested `call`/`put` objects and no `total`/`cvol`/`pvol` fields, and a FLAT format (Nov 14, 2025+) with all fields top-level.
+- 215 dates (Jan 2 – Nov 13, 2025) were affected, totaling 3004 snapshots with zero Net GEX due to `calculate_net_gex()` reading the absent `total` field.
+- Fixed `calculate_net_gex()` in `controllers/gex_calculations.py` to use `r.get("net", 0) or r.get("total", 0) or 0` — `net` is present in both formats.
+- Added normalization in `_fetch_and_store()` in `gex_viewer.py` to populate `total` from `net` if missing for new data.
+- Backfilled 3004 existing snapshots with `total` field from `net`; recalculated `percentile_history` for all 111 time slots; backfilled `gex_profile_metrics` (5587 snapshots).
+- Added admin UI buttons for GEX Profile Backfill and full Percentile Rebuild to `templates/gex_admin.html`.
+- Added `/api/admin/backfill-gex-profile` API route; refactored `_backfill_gex_profile_table()` to use a single DB connection.
+- Volume fields (`cvol`/`pvol`) remain 0 for pre-Nov 14, 2025 dates — OptionAlpha data limitation, not fixable.
+- Post-fix rebuild steps required: HMM retrain (force) → Rebuild All Labels → Run Full Workflow (Force ML Retrain) → re-run bot analysis. Magnet compute not required (uses `abs`/`cg`/`pg` which were always present).
 
 **2026-08-04 (HMM v3 verification, bot-file v3 consistency, and root cleanup):**
 - Verified the v3 time-of-day HMM (`hmm-v3-tod-20260803T164126Z`) with a standalone test harness (`machine_learning_python/CODE/hmm_test_harness.py`): 2122/2122 stored `gex_strike_window.hmm_label` values reproduced exactly for `ntime >= 935`.

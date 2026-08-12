@@ -81,12 +81,38 @@ The token '&&' is not a valid statement separator in this version.
 
 ---
 
+## 2026-08-05 — PowerShell parsed SQL column names as commands
+
+**Command run (inline SQL in PowerShell):**
+
+```powershell
+... SELECT ntime, symbol, source, hmm_label, hmm_state, length(data) FROM g ...
+                                                              ~~~~
+```
+
+**Error observed:**
+
+```
+At line:1 char:152
++ ... LECT ntime, symbol, source, hmm_label, hmm_state, length(data) FROM g ...
++                                                              ~~~~
+    + CategoryInfo          : ObjectNotFound: (data:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+```
+
+**Root cause:** PowerShell parses bare words like `data` as command names, not as string literals or SQL identifiers. When SQL is inlined into a PowerShell command (even inside a `python -c` string), PowerShell tokenizes it first and chokes on identifiers that happen to match PowerShell keywords or look like cmdlet names.
+
+**Rule:** Never inline SQL directly in a PowerShell command line. Write a temporary `.py` script that connects to SQLite and runs the query, then delete it. This also avoids the multi-line `python -c` quoting problem (see the 2026-08-03 entry below).
+
+---
+
 ## Standing rules derived from the above
 
 1. **No interactive commands.** Nothing that produces a `>>>`, `sqlite>`, or similar prompt.
 2. **No multi-line `python -c` in PowerShell.** Use a temporary script file instead.
 3. **No `cd` inside the command.** Use the command tool's working-directory parameter.
 4. **No `&&` in PowerShell.** Use `;` or run commands one at a time.
-5. **Clean up temp scripts** (`_tmp_*.py`) once the answer has been obtained.
-6. **If a terminal shows an unexpected prompt, recover it first** (`exit()`) before sending
+5. **No inline SQL in PowerShell.** PowerShell parses bare column names as commands. Use a temporary `.py` script with `sqlite3` instead.
+6. **Clean up temp scripts** (`_tmp_*.py`) once the answer has been obtained.
+7. **If a terminal shows an unexpected prompt, recover it first** (`exit()`) before sending
    any further commands — otherwise every following command fails confusingly.

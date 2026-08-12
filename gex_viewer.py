@@ -39,6 +39,9 @@ from controllers.spx_controller import SpxController
 BASE_DIR  = Path(__file__).resolve().parent
 GEX_DIR   = BASE_DIR / "results" / "histgex"
 DB_PATH   = BASE_DIR / "gex.db"
+# Earliest GEX date exposed in the app's date pickers and percentile stats
+MIN_GEX_DATE_NDATE = 20250101
+MIN_GEX_DATE_ISO   = "2025-01-01"
 MODEL_PATH = BASE_DIR / "trade_rf_model.pkl"
 SCALER_PATH = BASE_DIR / "trade_rf_scaler.pkl"
 
@@ -825,18 +828,18 @@ def _backfill_gex_profile_table() -> dict:
         ).fetchall()
 
     updated = 0
-    for ndate, ntime, uprice, data_json in rows:
-        if not data_json:
-            continue
-        strikes = json.loads(data_json)
-        if not strikes:
-            continue
-        profile = calculate_gex_profile_metrics(strikes, uprice)
-        gex_total_pct = pct_rank(profile["total_abs_gex"], get_stats_cache(ntime).get("total_abs_gex", []))
-        gex_profile_combined = round(
-            (gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2
-        )
-        with _db() as con:
+    with _db() as con:
+        for ndate, ntime, uprice, data_json in rows:
+            if not data_json:
+                continue
+            strikes = json.loads(data_json)
+            if not strikes:
+                continue
+            profile = calculate_gex_profile_metrics(strikes, uprice)
+            gex_total_pct = pct_rank(profile["total_abs_gex"], get_stats_cache(ntime).get("total_abs_gex", []))
+            gex_profile_combined = round(
+                (gex_total_pct * profile["gex_above_pct"] * profile["gex_above_call_pct"]) / 10000.0, 2
+            )
             con.execute(
                 """
                 INSERT OR REPLACE INTO gex_profile_metrics
@@ -3831,6 +3834,12 @@ def _ensure_hmm_tables() -> None:
 HMM_FEATURES = ["dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex", "net_gex"]
 HMM_N_STATES = 4
 
+# Time-of-day buckets for median computation. Historical snapshots cluster at
+# these ~30-minute intervals (~396 snapshots each). Live snapshots arrive at
+# arbitrary times and are snapped to the nearest bucket so the TOD median is
+# always based on enough data. See _snap_to_bucket().
+HMM_BUCKET_TIMES = [935, 1000, 1030, 1100, 1130, 1200, 1230, 1300, 1330, 1400, 1430, 1500, 1530, 1555]
+
 # Manual scaling applied to raw residual values before the StandardScaler.
 # Keeping the same scaling convention avoids needing to re-interpret feature units.
 _HMM_SCALE = {
@@ -3841,6 +3850,18 @@ _HMM_SCALE = {
     "total_put_gex": 1e9,
     "net_gex": 1e9,
 }
+
+
+def _snap_to_bucket(ntime: int) -> int:
+    """Snap an ntime to the nearest HMM bucket time.
+
+    Live snapshots arrive at arbitrary times (1101, 1137, etc.) but the
+    time-of-day medians are only reliable at the major bucket times where
+    historical data is concentrated (~396 snapshots per bucket). Always
+    snapping to the nearest bucket ensures the median is based on enough
+    data, even when a live ntime happens to match a sparse historical ntime.
+    """
+    return min(HMM_BUCKET_TIMES, key=lambda b: abs(b - ntime))
 
 
 def build_hmm_snap(strikes, uprice, ntime=None) -> dict:
@@ -3922,17 +3943,22 @@ def _build_hmm_matrix() -> tuple:
 
     df = pd.DataFrame(records)
 
-    # Time-of-day median for each HMM feature, keyed by ntime.
+    # Snap each snapshot's ntime to the nearest bucket, then compute
+    # time-of-day medians per bucket. This ensures medians are based on
+    # enough historical data (~396 snapshots per bucket) rather than
+    # sparse per-ntime counts.
+    df["ntime_bucket"] = df["ntime"].apply(_snap_to_bucket)
+
     medians_by_time = {}
     for f in HMM_FEATURES:
-        medians_by_time[f] = df.groupby("ntime")[f].median().to_dict()
+        medians_by_time[f] = df.groupby("ntime_bucket")[f].median().to_dict()
 
-    # Build residual matrix, scale large GEX/volume values, then standard-scale.
+    # Build residual matrix using bucket medians, then standard-scale.
     X = np.empty((len(df), len(HMM_FEATURES)), dtype=float)
     for i, f in enumerate(HMM_FEATURES):
         medians = medians_by_time[f]
         residuals = df.apply(
-            lambda r: r[f] - medians.get(r["ntime"], 0),
+            lambda r: r[f] - medians.get(r["ntime_bucket"], 0),
             axis=1,
         ).values
         X[:, i] = residuals / _HMM_SCALE[f]
@@ -5267,6 +5293,9 @@ def _snap_to_hmm_row(snap: dict, medians_by_time: dict = None) -> list:
 
     Removes the time-of-day median for the snapshot's ntime bucket (when
     medians_by_time is available), applies manual scaling, and returns the row.
+    The ntime is always snapped to the nearest HMM bucket time (935, 1000,
+    1030, ...) so the median is based on enough historical data, even when
+    a live snapshot arrives at an arbitrary time like 1101 or 1137.
     Raises ValueError if any HMM feature is absent.
     """
     missing = [k for k in _HMM_ROW_KEYS if snap.get(k) is None]
@@ -5277,11 +5306,18 @@ def _snap_to_hmm_row(snap: dict, medians_by_time: dict = None) -> list:
         )
 
     ntime = snap.get("ntime")
+    bucket = _snap_to_bucket(ntime) if ntime is not None else None
     row = []
     for f in _HMM_ROW_KEYS:
         value = snap[f]
-        if medians_by_time and ntime is not None and f in medians_by_time:
-            value = value - medians_by_time[f].get(ntime, 0)
+        if medians_by_time and bucket is not None and f in medians_by_time:
+            feat_medians = medians_by_time[f]
+            if bucket in feat_medians:
+                value = value - feat_medians[bucket]
+            elif feat_medians:
+                # Fallback: nearest available bucket in medians dict
+                nearest = min(feat_medians.keys(), key=lambda t: abs(t - bucket))
+                value = value - feat_medians[nearest]
         row.append(value / _HMM_SCALE[f])
     return row
 
@@ -5342,6 +5378,14 @@ def predict_hmm_state(snap: dict) -> dict:
 def api_hmm_train():
     """Retrain the HMM model on all available historical RTH snapshots."""
     result = _train_hmm(force=True)
+    return jsonify(result)
+
+
+@app.route("/api/admin/backfill-gex-profile", methods=["POST"])
+def api_admin_backfill_gex_profile():
+    """Recompute gex_profile_metrics (total_abs_gex percentile, above/below split)
+    for every historical RTH GEX snapshot. Run after backfilling historical GEX data."""
+    result = _backfill_gex_profile_table()
     return jsonify(result)
 
 
@@ -6164,7 +6208,8 @@ def available_dates() -> list:
     """Return sorted list of ISO date strings that have GEX data in the DB."""
     with _db() as con:
         rows = con.execute(
-            "SELECT DISTINCT ndate FROM gex_strike_window WHERE symbol='SPX' AND source='gex' ORDER BY ndate"
+            "SELECT DISTINCT ndate FROM gex_strike_window WHERE symbol='SPX' AND source='gex' AND ndate>=? ORDER BY ndate",
+            (MIN_GEX_DATE_NDATE,)
         ).fetchall()
     dates = []
     for r in rows:
@@ -8514,9 +8559,18 @@ def _market_data_cfg(symbol):
     return MARKET_DATA_SYMBOLS.get((symbol or "").strip().upper())
 
 
-def _parse_market_data_csv(content, rth_only):
+# TradeStation's export timezone has changed more than once without notice.
+# Rather than guess a named preset, the frontend derives the correct offset
+# per-upload: for SPX, the file always starts with the RTH open bar, so the
+# first row's time must map to ET 09:35 and the offset is computed directly
+# from that. For VIX (which includes pre-market bars with no fixed anchor),
+# the frontend defaults to the historical ET-1h convention (+60 min), editable
+# by the user. The offset (in minutes, added to the raw CSV timestamp to reach
+# ET) is passed straight through as `offset_minutes`.
+def _parse_market_data_csv(content, rth_only, tz_offset_minutes=60):
     """Parse a TradeStation 5-min OHLC export into ET-normalised rows.
 
+    tz_offset_minutes: minutes to add to the raw CSV timestamp to get ET.
     Returns (rows, errors) where rows are (ndate, ntime, open, high, low, close).
     """
     import csv, io
@@ -8530,8 +8584,9 @@ def _parse_market_data_csv(content, rth_only):
             date_str = row.get("Date", "").strip()
             time_str = row.get("Time", "").strip()
             dt = _dt.strptime(f"{date_str} {time_str}", "%m/%d/%Y %H:%M")
-            # Central (no DST) -> ET. Handles the midnight rollover correctly.
-            dt_et = dt + _td(minutes=60)
+            # Apply the confirmed timezone offset to arrive at ET. Handles
+            # the midnight rollover correctly.
+            dt_et = dt + _td(minutes=tz_offset_minutes)
             ndate = int(dt_et.strftime("%Y%m%d"))
             ntime = int(dt_et.strftime("%H%M"))
             if rth_only and (ntime < 930 or ntime > 1600):
@@ -8559,6 +8614,12 @@ def api_market_data_load_csv():
     if not cfg:
         return jsonify({"error": f"Unsupported symbol '{symbol}'"}), 400
 
+    offset_raw = request.args.get("offset_minutes") or request.form.get("offset_minutes")
+    try:
+        tz_offset_minutes = int(offset_raw) if offset_raw is not None else 60
+    except ValueError:
+        return jsonify({"error": f"Invalid offset_minutes '{offset_raw}'"}), 400
+
     if "file" not in request.files:
         return jsonify({"error": "No file uploaded"}), 400
 
@@ -8568,7 +8629,7 @@ def api_market_data_load_csv():
     except Exception as e:
         return jsonify({"error": f"Could not read file: {e}"}), 400
 
-    rows, errors = _parse_market_data_csv(content, cfg["rth_only"])
+    rows, errors = _parse_market_data_csv(content, cfg["rth_only"], tz_offset_minutes)
     if not rows:
         scope = "RTH " if cfg["rth_only"] else ""
         return jsonify({"error": f"No valid {scope}rows found", "parse_errors": errors}), 400
@@ -8587,6 +8648,7 @@ def api_market_data_load_csv():
     return jsonify({
         "status": "ok",
         "symbol": symbol,
+        "offset_minutes": tz_offset_minutes,
         "rows_loaded": len(rows),
         "dates_loaded": len(affected_dates),
         "min_date": affected_dates[0],
@@ -9112,8 +9174,9 @@ def api_dates():
     with _db() as con:
         rows = con.execute(
             "SELECT DISTINCT ndate FROM gex_strike_window "
-            "WHERE symbol='SPX' AND source='gex' AND ntime>=935 "
-            "ORDER BY ndate"
+            "WHERE symbol='SPX' AND source='gex' AND ntime>=935 AND ndate>=? "
+            "ORDER BY ndate",
+            (MIN_GEX_DATE_NDATE,)
         ).fetchall()
     dates = []
     for r in rows:
@@ -9462,9 +9525,9 @@ def api_gex_dates():
             cursor = con.execute('''
                 SELECT DISTINCT ndate 
                 FROM gex_strike_window 
-                WHERE symbol = 'SPX'
+                WHERE symbol = 'SPX' AND ndate>=?
                 ORDER BY ndate DESC
-            ''')
+            ''', (MIN_GEX_DATE_NDATE,))
             rows = cursor.fetchall()
         
         # Convert YYYYMMDD int to ISO format (YYYY-MM-DD)
@@ -11459,7 +11522,7 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
         print(f"[SYNC] Existing times for {ndate}: {len(times)} found")
         return times
 
-    def _fetch_and_store(ndate: int, ntime: int) -> bool:
+    def _fetch_and_store(ndate: int, ntime: int, recalc_percentiles: bool = True) -> bool:
         """Fetch one snapshot from OptionAlpha and store in gex_strike_window."""
         print(f"[SYNC] Fetching {ndate}@{ntime:04d} for {symbol}...")
         data = fetch_histgex(symbol=symbol, ndate=ndate, ntime=ntime)
@@ -11478,6 +11541,9 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
         window_strikes = extract_strike_window(rows, uprice)
         if not window_strikes:
             raise ValueError(f"could not extract 40-strike window for {ntime}")
+        for r in window_strikes:
+            if "total" not in r and "net" in r:
+                r["total"] = r["net"]
         from controllers.gex_calculations import calculate_flip_level
         flip = calculate_flip_level(window_strikes)
         with _db() as con:
@@ -11512,11 +11578,19 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
         else:
             print(f"[SYNC] Skipping HMM for {ndate}@{ntime:04d} (pre-market)")
         
-        # Recalculate percentiles for this time slot
-        print(f"[SYNC] Recalculating percentiles for time slot {ntime:04d}")
-        _recalc_gex_percentiles(ntime)
+        if recalc_percentiles:
+            # Recalculate percentiles for this time slot
+            print(f"[SYNC] Recalculating percentiles for time slot {ntime:04d}")
+            _recalc_gex_percentiles(ntime)
         print(f"[SYNC] Completed {ndate}@{ntime:04d}")
         return True
+
+    def _is_early_close_tail(ntime: int, missing: list[int]) -> bool:
+        """Return True if ntime is the first slot of a contiguous missing afternoon tail."""
+        if ntime < 1300:
+            return False
+        idx = INTRADAY_TIMES.index(ntime)
+        return all(t in missing for t in INTRADAY_TIMES[idx:])
 
     fetched = []
     skipped = []
@@ -11573,6 +11647,11 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
                     day_fetched += 1
                     _time_mod.sleep(0.5)
                 except Exception as e:
+                    if _is_early_close_tail(ntime, missing) and ("returned no data" in str(e) or "no strike rows" in str(e)):
+                        prev_ntime = INTRADAY_TIMES[INTRADAY_TIMES.index(ntime) - 1]
+                        skipped.append(f"{iso} (early close after {prev_ntime:04d})")
+                        print(f"[SYNC] {iso} appears to be early close after {prev_ntime:04d}; skipping {ntime:04d}+ slots")
+                        break
                     import traceback
                     print(f"[SYNC ERROR] date mode failed {iso}@{ntime:04d}: {e}")
                     traceback.print_exc()
@@ -11623,6 +11702,56 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
                 traceback.print_exc()
                 failed.append({"date": f"{iso}@{target_ntime}", "error": str(e)[:80]})
 
+    elif mode == "month" and year and month:
+        # Fetch all missing intraday snapshots for every market day in the month
+        import calendar
+        last_day = calendar.monthrange(year, month)[1]
+        dates_to_process = []
+        for day in range(1, last_day + 1):
+            d = date(year, month, day)
+            if _is_us_equity_market_day(d):
+                dates_to_process.append(d)
+
+        if not dates_to_process:
+            return {"fetched": fetched, "skipped": skipped, "failed": failed}
+
+        print(f"[SYNC] month mode: year={year}, month={month}, processing {len(dates_to_process)} market days")
+        recalc_times = set()
+        for d in dates_to_process:
+            iso = d.isoformat()
+            ndate = int(d.strftime("%Y%m%d"))
+            existing = _existing_gex_times(ndate, symbol)
+            missing = [t for t in INTRADAY_TIMES if t not in existing]
+            print(f"[SYNC] month mode: {iso}, missing={len(missing)} slots")
+            if not missing:
+                skipped.append(iso)
+                continue
+            day_fetched = 0
+            for ntime in missing:
+                try:
+                    _fetch_and_store(ndate, ntime, recalc_percentiles=False)
+                    day_fetched += 1
+                    recalc_times.add(ntime)
+                    _time_mod.sleep(0.5)
+                except Exception as e:
+                    if _is_early_close_tail(ntime, missing) and ("returned no data" in str(e) or "no strike rows" in str(e)):
+                        prev_ntime = INTRADAY_TIMES[INTRADAY_TIMES.index(ntime) - 1]
+                        skipped.append(f"{iso} (early close after {prev_ntime:04d})")
+                        print(f"[SYNC] {iso} appears to be early close after {prev_ntime:04d}; skipping {ntime:04d}+ slots")
+                        break
+                    import traceback
+                    print(f"[SYNC ERROR] month mode failed {iso}@{ntime:04d}: {e}")
+                    traceback.print_exc()
+                    failed.append({"date": f"{iso}@{ntime}", "error": str(e)[:80]})
+            if day_fetched > 0:
+                fetched.append(f"{iso}({day_fetched}/{len(missing)} slots)")
+            print(f"[SYNC] month mode result for {iso}: fetched {day_fetched}/{len(missing)}")
+
+        # Recalculate percentiles once for each touched time slot
+        print(f"[SYNC] month mode: recalculating percentiles for {len(recalc_times)} time slots")
+        for ntime in sorted(recalc_times):
+            _recalc_gex_percentiles(ntime)
+
     else:
         # "all" mode
         print(f"[SYNC] all mode: processing last {max_days} days ending yesterday")
@@ -11647,6 +11776,11 @@ def sync_historical_gex(symbol: str = "SPX", mode: str = "all", target_date: str
                     day_fetched += 1
                     _time_mod.sleep(0.5)
                 except Exception as e:
+                    if _is_early_close_tail(ntime, missing) and ("returned no data" in str(e) or "no strike rows" in str(e)):
+                        prev_ntime = INTRADAY_TIMES[INTRADAY_TIMES.index(ntime) - 1]
+                        skipped.append(f"{iso} (early close after {prev_ntime:04d})")
+                        print(f"[SYNC] {iso} appears to be early close after {prev_ntime:04d}; skipping {ntime:04d}+ slots")
+                        break
                     import traceback
                     print(f"[SYNC ERROR] all mode failed {iso}@{ntime:04d}: {e}")
                     traceback.print_exc()

@@ -1,135 +1,249 @@
-Report generated: 2026-08-04T16:03:53
+Report generated: 2026-08-05T16:20:24
 Bot folder: G:\My Drive\Colab Notebooks\optionalpha-monitor\bots\Bocca Jack
 Position log: positions - backtest.csv
 Config file(s): ['Entry_Scanner_v1.csv']
 
-Trades analyzed: 68
-HMM match coverage: 68/68 (100%)
-Net GEX match coverage: 68/68 (100%)
-VIX match coverage: 68/68 (100%)
-Trades with a cross-bot overlap flag: 44/68
+Trades analyzed: 181
+HMM match coverage: 181/181 (100%)
+Net GEX match coverage: 181/181 (100%)
+VIX match coverage: 181/181 (100%)
+Trades with a cross-bot overlap flag: 44/181
 
 ========================================================================================================================
 Bocca Jack: trades with HMM + direct Net GEX + VIX at entry
 ========================================================================================================================
 Date         Time     Type                    P/L  Return%  HMM ntime HMM Regime                Net GEX    Pct Condition         VIX Overlap 
-2026-01-02   13:45:00 ironcondor             -180  -100.0%       1330 Negative Volatile         -18.21B    9.6 Negative GEX    14.86 YES     
-2026-01-08   13:45:00 ironcondor              297   146.3%       1330 Negative Trending          -5.33B   40.4 Negative GEX    15.47 YES     
-2026-01-13   13:45:00 ironcondor              -67   -34.7%       1330 Negative Trending          -4.34B   43.8 Negative GEX    15.93 YES     
-2026-01-22   13:45:00 ironcondor             -227  -100.0%       1330 Positive Weakening        +24.88B   82.2 Positive GEX    15.50 YES     
-2026-01-23   13:45:00 ironcondor              267   155.2%       1330 Negative Volatile          +5.05B   56.2 Positive GEX    15.68 YES     
-2026-01-29   13:45:00 ironcondor             -140  -100.0%       1330 Negative Trending          -6.88B   36.3 Negative GEX    17.43         
-2026-01-30   13:45:00 ironcondor             -100  -100.0%       1330 Negative Volatile         -13.18B   17.1 Negative GEX    18.16         
-2026-02-03   13:45:00 ironcondor             -100  -100.0%       1330 Negative Trending         -16.08B   12.3 Negative GEX    19.40 YES     
-2026-02-06   13:45:00 ironcondor             -198  -100.0%       1330 Negative Trending          +8.31B   59.6 Positive GEX    17.94 YES     
-2026-02-09   13:45:00 ironcondor              266   123.2%       1330 Positive Weakening        +22.28B   78.8 Positive GEX    17.04         
-2026-02-10   13:45:00 ironcondor             -170  -100.0%       1330 Positive Weakening         +2.93B   52.1 Positive GEX    17.67 YES     
-2026-02-13   13:45:00 ironcondor             -130  -100.0%       1330 Negative Volatile         -13.86B   15.1 Negative GEX    19.29         
-2026-02-20   13:45:00 ironcondor              365   270.4%       1330 Negative Trending          +2.92B   51.4 Positive GEX    19.07         
-2026-02-24   13:45:00 ironcondor              277   124.2%       1330 Positive Weakening         +8.66B   60.3 Positive GEX    19.37         
-2026-02-26   13:45:00 ironcondor             -145  -100.0%       1330 Negative Trending         -11.26B   21.9 Negative GEX    19.15         
-2026-04-13   13:45:00 ironcondor             -213  -100.0%       1330 Positive Weakening        +14.89B   69.9 Positive GEX    19.65         
-2026-04-14   13:45:00 ironcondor              292   140.4%       1330 Positive Stable           +48.20B   97.9 Positive GEX    18.38 YES     
-2026-04-16   13:45:00 ironcondor              323   182.5%       1330 Positive Weakening        +22.87B   79.5 Positive GEX    18.33 YES     
-2026-04-17   13:45:00 ironcondor              350   233.3%       1330 Positive Weakening        +38.59B   93.2 Positive GEX    17.46 YES     
-2026-04-20   13:45:00 ironcondor              293   141.6%       1330 Negative Volatile          -8.51B   26.7 Negative GEX    19.11         
-2026-04-21   13:45:00 ironcondor             -135  -100.0%       1330 Negative Trending          -7.54B   32.2 Negative GEX    19.84 YES     
-2026-04-24   13:45:00 ironcondor              290   143.6%       1330 Positive Weakening        +24.76B   81.5 Positive GEX    18.68 YES     
-2026-04-28   13:45:00 ironcondor              -85   -41.5%       1330 Negative Trending         -10.58B   23.3 Negative GEX    18.28         
-2026-04-30   13:45:00 ironcondor             -155  -100.0%       1330 Positive Weakening        +20.21B   74.7 Positive GEX    17.25 YES     
-2026-05-01   13:45:00 ironcondor             -228  -100.0%       1330 Positive Weakening        +52.45B   98.6 Positive GEX    16.81 YES     
-2026-05-04   13:45:00 ironcondor              312   166.0%       1330 Negative Volatile          -6.40B   38.4 Negative GEX    18.16         
-2026-05-07   13:45:00 ironcondor              154   114.1%       1330 Positive Weakening         +0.15B   48.6 Positive GEX    17.38 YES     
-2026-05-08   13:45:00 ironcondor              277   124.2%       1330 Positive Stable           +45.68B   97.3 Positive GEX    17.47 YES     
-2026-05-12   13:45:00 ironcondor             -165  -100.0%       1330 Negative Volatile         -11.74B   19.9 Negative GEX    18.28         
-2026-05-14   13:45:00 ironcondor              325   185.7%       1330 Positive Stable           +36.42B   91.1 Positive GEX    17.35 YES     
-2026-05-15   13:45:00 ironcondor             -150  -100.0%       1330 Negative Volatile          -8.96B   24.0 Negative GEX    17.93         
-2026-05-18   13:45:00 ironcondor             -140  -100.0%       1330 Negative Volatile         -12.78B   19.2 Negative GEX    18.28         
-2026-05-19   13:45:00 ironcondor             -140  -100.0%       1330 Negative Volatile          -6.45B   37.7 Negative GEX    17.95         
-2026-05-21   13:45:00 ironcondor              -68   -48.6%       1330 Negative Trending         +13.00B   65.8 Positive GEX    17.00 YES     
-2026-05-22   13:45:00 ironcondor             -160  -100.0%       1330 Positive Stable           +36.63B   91.8 Positive GEX    16.58 YES     
-2026-05-26   13:45:00 ironcondor             -170  -100.0%       1330 Positive Weakening        +14.05B   67.1 Positive GEX    17.08 YES     
-2026-05-28   13:45:00 ironcondor              250   100.0%       1330 Positive Weakening        +38.80B   93.8 Positive GEX    15.80 YES     
-2026-05-29   13:45:00 ironcondor              350   233.3%       1330 Positive Weakening        +43.53B   96.6 Positive GEX    15.28 YES     
-2026-06-01   13:45:00 ironcondor             -183  -100.0%       1330 Positive Stable           +31.29B   88.4 Positive GEX    15.83 YES     
-2026-06-02   13:45:00 ironcondor              267   114.6%       1330 Positive Weakening        +13.36B   66.4 Positive GEX    15.99 YES     
-2026-06-04   13:45:00 ironcondor              196    83.4%       1330 Negative Volatile          +7.20B   58.9 Positive GEX    15.40 YES     
-2026-06-05   13:45:00 ironcondor             -130  -100.0%       1330 Negative Volatile         -38.12B    1.4 Negative GEX    18.24         
-2026-06-08   13:45:00 ironcondor              -42   -36.5%       1330 Negative Volatile         -16.80B   11.6 Negative GEX    18.69 YES     
-2026-06-11   13:45:00 ironcondor              -70  -100.0%       1330 Negative Trending          -7.77B   30.8 Negative GEX    19.68 YES     
-2026-06-12   13:45:00 ironcondor              400   400.0%       1330 Positive Weakening        +14.51B   69.2 Positive GEX    18.29 YES     
-2026-06-15   13:45:00 ironcondor             -198  -100.0%       1330 Positive Weakening        +24.62B   80.8 Positive GEX    16.14 YES     
-2026-06-16   13:45:00 ironcondor             -188  -100.0%       1330 Negative Trending          -7.80B   30.1 Negative GEX    15.86 YES     
-2026-06-18   13:45:00 ironcondor              312   166.0%       1330 Positive Stable            +4.20B   54.8 Positive GEX    16.67 YES     
-2026-06-22   13:45:00 ironcondor              345   222.6%       1330 Positive Stable            -6.37B   39.0 Negative GEX    17.33         
-2026-06-23   13:45:00 ironcondor             -135  -100.0%       1330 Negative Volatile         -22.21B    4.8 Negative GEX    18.73         
-2026-06-25   13:45:00 ironcondor              405   426.3%       1330 Negative Trending          -7.06B   35.6 Negative GEX    19.04 YES     
-2026-06-26   13:45:00 ironcondor             -120  -100.0%       1330 Negative Volatile          -6.70B   37.0 Negative GEX    18.80         
-2026-06-29   13:45:00 ironcondor             -165  -100.0%       1330 Positive Weakening        +11.39B   63.0 Positive GEX    17.76 YES     
-2026-06-30   13:45:00 ironcondor              340   212.5%       1330 Positive Stable           +41.29B   94.5 Positive GEX    16.63 YES     
-2026-07-02   13:45:00 ironcondor             -110  -100.0%       1330 Negative Volatile          -8.31B   28.1 Negative GEX    16.91 YES     
-2026-07-06   13:45:00 ironcondor                2     1.0%       1330 Positive Weakening        +25.30B   82.9 Positive GEX    15.97 YES     
-2026-07-07   13:45:00 ironcondor             -195  -100.0%       1330 Negative Trending          -4.70B   41.8 Negative GEX    15.61 YES     
-2026-07-13   13:45:00 ironcondor             -152   -89.4%       1330 Negative Volatile          -8.84B   25.3 Negative GEX    16.64 YES     
-2026-07-14   13:45:00 ironcondor              302   152.5%       1330 Positive Weakening        +11.79B   64.4 Positive GEX    16.48 YES     
-2026-07-16   13:45:00 ironcondor              207   142.8%       1330 Negative Trending          -7.12B   34.2 Negative GEX    16.47 YES     
-2026-07-17   13:45:00 ironcondor             -120  -100.0%       1330 Negative Volatile         -41.48B    0.7 Negative GEX    18.04         
-2026-07-20   13:45:00 ironcondor             -145  -100.0%       1330 Negative Trending          -8.06B   29.5 Negative GEX    18.26 YES     
-2026-07-21   13:45:00 ironcondor              267   114.6%       1330 Positive Weakening        +14.38B   68.5 Positive GEX    17.05 YES     
-2026-07-23   13:45:00 ironcondor              246   205.0%       1330 Negative Trending         -17.11B   10.3 Negative GEX    19.47         
-2026-07-24   13:45:00 ironcondor             -160  -100.0%       1330 Negative Volatile          -0.47B   47.3 Negative GEX    18.06         
-2026-07-27   13:45:00 ironcondor             -125  -100.0%       1330 Negative Trending          -7.29B   32.9 Negative GEX    19.45 YES     
-2026-07-28   13:45:00 ironcondor              350   233.3%       1330 Negative Trending          +6.94B   57.5 Positive GEX    18.34         
+2025-01-02   13:45:00 ironcondor             -100  -100.0%       1330 Negative Trending          -8.20B   23.3 Negative GEX    18.84         
+2025-01-03   13:45:00 ironcondor              310   163.2%       1330 Negative Trending          +5.78B   57.0 Positive GEX    16.42         
+2025-01-06   13:45:00 ironcondor             -178  -100.0%       1330 Negative Trending         +16.23B   77.7 Positive GEX    16.16         
+2025-01-07   13:45:00 ironcondor             -135  -100.0%       1330 Negative Trending         -21.68B    3.8 Negative GEX    17.46         
+2025-01-10   13:45:00 ironcondor             -140  -100.0%       1330 Negative Trending         -18.27B    7.4 Negative GEX    18.63         
+2025-01-13   13:45:00 ironcondor             -125  -100.0%       1330 Negative Trending          -7.59B   25.8 Negative GEX    19.52         
+2025-01-14   13:45:00 ironcondor              146   100.7%       1330 Negative Trending          +2.80B   51.2 Positive GEX    18.53         
+2025-01-16   13:45:00 ironcondor              355   244.8%       1330 Negative Trending          +2.41B   50.4 Positive GEX    16.19         
+2025-01-17   13:45:00 ironcondor             -192  -100.0%       1330 Negative Trending         +20.17B   80.8 Positive GEX    16.05         
+2025-01-21   13:45:00 ironcondor              260   108.3%       1330 Negative Trending         +16.66B   78.8 Positive GEX    15.15         
+2025-01-24   13:45:00 ironcondor              287   134.7%       1330 Positive Stable           -32.08B    1.8 Negative GEX    14.93         
+2025-01-27   13:45:00 ironcondor             -135  -100.0%       1330 Negative Trending         -15.95B    9.5 Negative GEX    18.52         
+2025-01-28   13:45:00 ironcondor               33    16.8%       1330 Negative Trending          +3.11B   52.9 Positive GEX    16.68         
+2025-01-30   13:45:00 ironcondor              218   132.1%       1330 Negative Trending          +2.16B   49.6 Positive GEX    15.39         
+2025-01-31   13:45:00 ironcondor             -100  -100.0%       1330 Negative Trending         +12.70B   70.3 Positive GEX    15.76         
+2025-02-03   13:45:00 ironcondor              347   315.4%       1330 Negative Trending         -10.99B   18.4 Negative GEX    18.40         
+2025-02-04   13:45:00 ironcondor               25    13.4%       1330 Negative Trending          +9.34B   63.7 Positive GEX    16.93         
+2025-02-06   13:45:00 ironcondor              -74   -34.1%       1330 Negative Trending         +15.63B   77.0 Positive GEX    15.39         
+2025-02-07   13:45:00 ironcondor             -130  -100.0%       1330 Negative Trending          -0.95B   41.2 Negative GEX    16.03         
+2025-02-10   13:45:00 ironcondor              282   129.4%       1330 Negative Trending          +3.53B   53.7 Positive GEX    15.81         
+2025-02-11   13:45:00 ironcondor              257   105.8%       1330 Negative Trending          -3.87B   37.1 Negative GEX    15.89         
+2025-02-13   13:45:00 ironcondor             -155  -100.0%       1330 Negative Trending         +11.06B   67.3 Positive GEX    15.56         
+2025-02-14   13:45:00 ironcondor              246   113.4%       1330 Negative Trending         +21.43B   83.6 Positive GEX    14.82         
+2025-02-18   13:45:00 ironcondor             -222  -100.0%       1330 Negative Trending          +7.30B   60.4 Positive GEX    15.63         
+2025-02-20   13:45:00 ironcondor             -195  -100.0%       1330 Negative Trending          -7.78B   25.1 Negative GEX    15.89         
+2025-02-21   13:45:00 ironcondor             -115  -100.0%       1330 Negative Trending         -21.55B    4.1 Negative GEX    17.96         
+2025-02-24   13:45:00 ironcondor             -197  -100.0%       1330 Negative Trending         -12.53B   15.6 Negative GEX    17.45         
+2025-02-25   13:45:00 ironcondor             -130  -100.0%       1330 Negative Trending         -15.52B    9.7 Negative GEX    19.10         
+2025-02-27   13:45:00 ironcondor             -120  -100.0%       1330 Negative Trending          -4.13B   36.8 Negative GEX    18.52         
+2025-03-21   13:45:00 ironcondor             -110  -100.0%       1330 Negative Trending          -6.81B   28.4 Negative GEX    19.60         
+2025-03-24   13:45:00 ironcondor             -185  -100.0%       1330 Negative Trending         +12.65B   69.8 Positive GEX    17.99         
+2025-03-25   13:45:00 ironcondor              142    73.6%       1330 Negative Trending          +5.04B   56.0 Positive GEX    17.23         
+2025-03-27   13:45:00 ironcondor              385   334.8%       1330 Negative Trending          -6.39B   30.2 Negative GEX    18.74         
+2025-05-13   13:45:00 ironcondor             -175  -100.0%       1330 Negative Trending         +10.05B   66.0 Positive GEX    17.96         
+2025-05-15   13:45:00 ironcondor              340   212.5%       1330 Negative Trending          +6.49B   57.8 Positive GEX    18.19         
+2025-05-16   13:45:00 ironcondor             -188  -100.0%       1330 Negative Trending         +14.59B   74.9 Positive GEX    17.39         
+2025-05-19   13:45:00 ironcondor              330   194.1%       1330 Negative Trending         +10.93B   66.8 Positive GEX    18.09         
+2025-05-20   13:45:00 ironcondor              318   174.7%       1330 Negative Trending          -0.07B   44.0 Negative GEX    18.00         
+2025-05-27   13:45:00 ironcondor              156    82.1%       1330 Negative Trending          +6.69B   58.6 Positive GEX    19.18         
+2025-05-29   13:45:00 ironcondor              148   109.6%       1330 Negative Trending          +0.50B   45.5 Positive GEX    19.04         
+2025-05-30   13:45:00 ironcondor              -95  -100.0%       1330 Negative Trending          -9.22B   20.2 Negative GEX    19.87         
+2025-06-02   13:45:00 ironcondor             -178  -100.0%       1330 Negative Trending          +2.24B   49.9 Positive GEX    18.94         
+2025-06-03   13:45:00 ironcondor             -184   -83.3%       1330 Negative Trending         +13.63B   72.1 Positive GEX    17.82         
+2025-06-05   13:45:00 ironcondor             -190  -100.0%       1330 Negative Trending          +0.54B   45.8 Positive GEX    17.17         
+2025-06-06   13:45:00 ironcondor              304   190.0%       1330 Negative Trending         +14.10B   73.1 Positive GEX    16.75         
+2025-06-09   13:45:00 ironcondor             -182  -100.0%       1330 Negative Trending          +9.52B   64.5 Positive GEX    16.85         
+2025-06-10   13:45:00 ironcondor             -198  -100.0%       1330 Negative Trending          +9.05B   63.4 Positive GEX    16.91         
+2025-06-12   13:45:00 ironcondor              299   170.9%       1330 Negative Trending          +0.25B   44.8 Positive GEX    17.62         
+2025-06-13   13:45:00 ironcondor             -120  -100.0%       1330 Negative Trending          -6.36B   30.7 Negative GEX    20.10         
+2025-06-16   13:45:00 ironcondor              104    50.2%       1330 Negative Trending         +14.78B   75.2 Positive GEX    19.07         
+2025-06-24   13:45:00 ironcondor              272   119.3%       1330 Negative Trending         +24.53B   86.7 Positive GEX    17.63         
+2025-06-27   13:45:00 ironcondor              315   170.3%       1330 Negative Trending         +37.75B   93.9 Positive GEX    16.61         
+2025-06-30   13:45:00 ironcondor             -150  -100.0%       1330 Negative Trending         +29.98B   91.6 Positive GEX    17.12         
+2025-07-01   13:45:00 ironcondor               91    43.3%       1330 Negative Trending          +2.53B   50.6 Positive GEX    16.70         
+2025-07-07   13:45:00 ironcondor             -168   -98.8%       1330 Negative Trending         -10.66B   18.7 Negative GEX    18.05         
+2025-07-08   13:45:00 ironcondor              320   177.8%       1330 Negative Trending          -1.71B   39.9 Negative GEX    16.84         
+2025-07-11   13:45:00 ironcondor              302   152.5%       1330 Negative Trending          +0.45B   45.0 Positive GEX    16.28         
+2025-07-15   13:45:00 ironcondor             -231  -100.0%       1330 Negative Trending          -1.48B   40.4 Negative GEX    16.98         
+2025-07-18   13:45:00 ironcondor              263   111.0%       1330 Negative Trending         +12.08B   68.8 Positive GEX    16.55         
+2025-07-22   13:45:00 ironcondor              260   108.3%       1330 Negative Trending          -2.89B   37.6 Negative GEX    16.61         
+2025-07-29   13:45:00 ironcondor              265   112.8%       1330 Negative Trending          -0.42B   43.2 Negative GEX    15.42         
+2025-07-31   13:45:00 ironcondor             -125  -100.0%       1330 Negative Trending          +4.15B   55.0 Positive GEX    16.09         
+2025-08-04   13:45:00 ironcondor             -234   -97.5%       1330 Negative Trending          +3.92B   54.5 Positive GEX    17.99         
+2025-08-05   13:45:00 ironcondor             -222  -100.0%       1330 Negative Trending          -8.19B   23.5 Negative GEX    17.46         
+2025-08-07   13:45:00 ironcondor             -155  -100.0%       1330 Negative Trending          -5.80B   31.5 Negative GEX    17.30         
+2025-08-08   13:45:00 ironcondor              264   111.9%       1330 Negative Trending         +26.96B   89.3 Positive GEX    15.52         
+2025-08-11   13:45:00 ironcondor             -225  -100.0%       1330 Negative Trending          +9.99B   65.7 Positive GEX    15.84         
+2025-08-14   13:45:00 ironcondor              270   117.4%       1330 Negative Trending          +9.63B   64.7 Positive GEX    14.84         
+2025-08-15   13:45:00 ironcondor             -234  -100.0%       1330 Negative Trending          +8.10B   62.1 Positive GEX    14.85         
+2025-08-18   13:45:00 ironcondor              250   100.0%       1330 Negative Trending          +8.00B   61.6 Positive GEX    15.21         
+2025-08-19   13:45:00 ironcondor              282   129.4%       1330 Negative Trending         -14.15B   11.3 Negative GEX    15.49         
+2025-08-21   13:45:00 ironcondor              355   244.8%       1330 Negative Trending         -10.47B   19.4 Negative GEX    16.73         
+2025-08-22   13:45:00 ironcondor              -43   -18.4%       1330 Negative Trending         +30.85B   91.8 Positive GEX    14.34         
+2025-08-28   13:45:00 ironcondor               73    30.3%       1330 Negative Trending         +16.95B   79.3 Positive GEX    14.14         
+2025-08-29   13:45:00 ironcondor              314   196.2%       1330 Negative Trending          -5.32B   32.7 Negative GEX    15.55         
+2025-09-02   13:45:00 ironcondor             -165  -100.0%       1330 Negative Trending         -15.03B   10.7 Negative GEX    18.05         
+2025-09-05   13:45:00 ironcondor             -145  -100.0%       1330 Positive Stable           -43.39B    0.3 Negative GEX    16.10         
+2025-09-08   13:45:00 ironcondor              239    97.2%       1330 Negative Trending         +12.53B   69.3 Positive GEX    15.26         
+2025-09-18   13:45:00 ironcondor              305   156.4%       1330 Negative Trending         +12.33B   69.1 Positive GEX    15.60         
+2025-09-23   13:45:00 ironcondor              178   136.9%       1330 Negative Trending          -5.99B   30.9 Negative GEX    16.91         
+2025-09-25   13:45:00 ironcondor             -140  -100.0%       1330 Negative Trending         -19.27B    6.1 Negative GEX    16.99         
+2025-09-26   13:45:00 ironcondor              297   146.3%       1330 Negative Trending         +13.86B   72.4 Positive GEX    15.66         
+2025-09-29   13:45:00 ironcondor             -238  -100.0%       1330 Negative Trending          +8.20B   62.4 Positive GEX    16.16         
+2025-09-30   13:45:00 ironcondor             -145  -100.0%       1330 Negative Trending          -1.70B   40.2 Negative GEX    16.51         
+2025-10-02   13:45:00 ironcondor              264   111.9%       1330 Negative Trending         +18.92B   80.3 Positive GEX    16.51         
+2025-10-03   13:45:00 ironcondor              -93   -54.1%       1330 Negative Trending         +20.44B   81.6 Positive GEX    16.66         
+2025-10-07   13:45:00 ironcondor              308   160.4%       1330 Negative Trending         -12.20B   15.9 Negative GEX    17.22         
+2025-10-09   13:45:00 ironcondor             -205  -100.0%       1330 Negative Trending         -42.83B    0.5 Negative GEX    16.99         
+2025-10-13   13:45:00 ironcondor              345   222.6%       1330 Negative Trending          -2.12B   38.9 Negative GEX    19.43         
+2025-10-14   13:45:00 ironcondor             -155  -100.0%       1330 Negative Trending          +9.00B   63.2 Positive GEX    19.30         
+2025-10-20   13:45:00 ironcondor              270   117.4%       1330 Negative Trending         +23.48B   85.9 Positive GEX    18.49         
+2025-10-21   13:45:00 ironcondor              275   122.2%       1330 Negative Trending          +6.57B   58.3 Positive GEX    17.86         
+2025-10-30   13:45:00 ironcondor             -135  -100.0%       1330 Negative Trending          -4.69B   34.3 Negative GEX    16.37         
+2025-10-31   13:45:00 ironcondor             -105  -100.0%       1330 Negative Trending          -5.67B   32.0 Negative GEX    18.13         
+2025-11-03   13:45:00 ironcondor             -223  -100.0%       1330 Negative Trending          +0.07B   44.2 Positive GEX    17.00         
+2025-11-04   13:45:00 ironcondor               20    14.8%       1330 Negative Trending         -12.13B   16.1 Negative GEX    18.98         
+2025-11-06   13:45:00 ironcondor             -120  -100.0%       1330 Negative Trending         -16.14B    9.0 Negative GEX    19.34         
+2025-11-10   13:45:00 ironcondor             -203  -100.0%       1330 Negative Trending         +16.33B   78.3 Positive GEX    17.77         
+2025-11-11   13:45:00 ironcondor              285   132.6%       1330 Negative Trending         +15.99B   77.2 Positive GEX    17.44         
+2025-11-25   13:45:00 ironcondor             -220  -100.0%       1330 Positive Weakening        +16.28B   78.0 Positive GEX    19.02         
+2025-12-01   13:45:00 ironcondor             -222  -100.0%       1330 Positive Stable            -4.32B   35.8 Negative GEX    16.64         
+2025-12-02   13:45:00 ironcondor              -92   -59.4%       1330 Negative Volatile          +0.85B   47.1 Positive GEX    16.89         
+2025-12-04   13:45:00 ironcondor              298   147.5%       1330 Positive Weakening         +7.67B   60.9 Positive GEX    15.99         
+2025-12-05   13:45:00 ironcondor              305   156.4%       1330 Positive Weakening        +51.30B   97.4 Positive GEX    15.50         
+2025-12-08   13:45:00 ironcondor              149    74.5%       1330 Positive Weakening        -11.79B   16.6 Negative GEX    16.76         
+2025-12-11   13:45:00 ironcondor              198    98.0%       1330 Positive Weakening         +1.80B   48.6 Positive GEX    15.29         
+2025-12-12   13:45:00 ironcondor             -140  -100.0%       1330 Positive Weakening         -9.74B   19.7 Negative GEX    15.91         
+2025-12-15   13:45:00 ironcondor              177   102.9%       1330 Positive Weakening        -13.16B   14.3 Negative GEX    16.75         
+2025-12-16   13:45:00 ironcondor             -155  -100.0%       1330 Negative Volatile         -13.79B   12.3 Negative GEX    16.72         
+2025-12-18   13:45:00 ironcondor             -165  -100.0%       1330 Positive Weakening         +9.49B   64.2 Positive GEX    16.36         
+2025-12-19   13:45:00 ironcondor              282   129.4%       1330 Positive Weakening        +22.69B   85.4 Positive GEX    15.37         
+2026-01-02   13:45:00 ironcondor             -180  -100.0%       1330 Positive Weakening        -18.21B    7.7 Negative GEX    14.86 YES     
+2026-01-08   13:45:00 ironcondor              297   146.3%       1330 Positive Weakening         -5.33B   32.5 Negative GEX    15.47 YES     
+2026-01-13   13:45:00 ironcondor              -67   -34.7%       1330 Positive Weakening         -4.34B   35.3 Negative GEX    15.93 YES     
+2026-01-22   13:45:00 ironcondor             -227  -100.0%       1330 Positive Weakening        +24.88B   87.7 Positive GEX    15.50 YES     
+2026-01-23   13:45:00 ironcondor              267   155.2%       1330 Positive Weakening         +5.05B   56.3 Positive GEX    15.68 YES     
+2026-01-29   13:45:00 ironcondor             -140  -100.0%       1330 Positive Weakening         -6.88B   28.1 Negative GEX    17.43         
+2026-01-30   13:45:00 ironcondor             -100  -100.0%       1330 Positive Weakening        -13.18B   14.1 Negative GEX    18.16         
+2026-02-03   13:45:00 ironcondor             -100  -100.0%       1330 Negative Volatile         -16.08B    9.2 Negative GEX    19.40 YES     
+2026-02-06   13:45:00 ironcondor             -198  -100.0%       1330 Positive Weakening         +8.31B   62.7 Positive GEX    17.94 YES     
+2026-02-09   13:45:00 ironcondor              266   123.2%       1330 Positive Weakening        +22.28B   85.2 Positive GEX    17.04         
+2026-02-10   13:45:00 ironcondor             -170  -100.0%       1330 Positive Weakening         +2.93B   52.2 Positive GEX    17.67 YES     
+2026-02-13   13:45:00 ironcondor             -130  -100.0%       1330 Positive Weakening        -13.86B   11.8 Negative GEX    19.29         
+2026-02-20   13:45:00 ironcondor              365   270.4%       1330 Positive Weakening         +2.92B   51.9 Positive GEX    19.07         
+2026-02-24   13:45:00 ironcondor              277   124.2%       1330 Positive Weakening         +8.66B   62.9 Positive GEX    19.37         
+2026-02-26   13:45:00 ironcondor             -145  -100.0%       1330 Negative Volatile         -11.26B   17.9 Negative GEX    19.15         
+2026-04-13   13:45:00 ironcondor             -213  -100.0%       1330 Positive Weakening        +14.89B   75.4 Positive GEX    19.65         
+2026-04-14   13:45:00 ironcondor              292   140.4%       1330 Positive Weakening        +48.20B   96.9 Positive GEX    18.38 YES     
+2026-04-16   13:45:00 ironcondor              323   182.5%       1330 Positive Weakening        +22.87B   85.7 Positive GEX    18.33 YES     
+2026-04-17   13:45:00 ironcondor              350   233.3%       1330 Positive Weakening        +38.59B   94.4 Positive GEX    17.46 YES     
+2026-04-20   13:45:00 ironcondor              293   141.6%       1330 Positive Weakening         -8.51B   22.0 Negative GEX    19.11         
+2026-04-21   13:45:00 ironcondor             -135  -100.0%       1330 Negative Volatile          -7.54B   26.1 Negative GEX    19.84 YES     
+2026-04-24   13:45:00 ironcondor              290   143.6%       1330 Positive Weakening        +24.76B   87.2 Positive GEX    18.68 YES     
+2026-04-28   13:45:00 ironcondor              -85   -41.5%       1330 Negative Volatile         -10.58B   18.9 Negative GEX    18.28         
+2026-04-30   13:45:00 ironcondor             -155  -100.0%       1330 Positive Weakening        +20.21B   81.1 Positive GEX    17.25 YES     
+2026-05-01   13:45:00 ironcondor             -228  -100.0%       1330 Positive Weakening        +52.45B   98.2 Positive GEX    16.81 YES     
+2026-05-04   13:45:00 ironcondor              312   166.0%       1330 Positive Weakening         -6.40B   29.9 Negative GEX    18.16         
+2026-05-07   13:45:00 ironcondor              154   114.1%       1330 Positive Weakening         +0.15B   44.5 Positive GEX    17.38 YES     
+2026-05-08   13:45:00 ironcondor              277   124.2%       1330 Positive Weakening        +45.68B   96.7 Positive GEX    17.47 YES     
+2026-05-12   13:45:00 ironcondor             -165  -100.0%       1330 Positive Weakening        -11.74B   16.9 Negative GEX    18.28         
+2026-05-14   13:45:00 ironcondor              325   185.7%       1330 Positive Weakening        +36.42B   93.4 Positive GEX    17.35 YES     
+2026-05-15   13:45:00 ironcondor             -150  -100.0%       1330 Positive Weakening         -8.96B   20.5 Negative GEX    17.93         
+2026-05-18   13:45:00 ironcondor             -140  -100.0%       1330 Positive Weakening        -12.78B   15.3 Negative GEX    18.28         
+2026-05-19   13:45:00 ironcondor             -140  -100.0%       1330 Positive Weakening         -6.45B   29.4 Negative GEX    17.95         
+2026-05-21   13:45:00 ironcondor              -68   -48.6%       1330 Positive Weakening        +13.00B   70.8 Positive GEX    17.00 YES     
+2026-05-22   13:45:00 ironcondor             -160  -100.0%       1330 Positive Weakening        +36.63B   93.6 Positive GEX    16.58 YES     
+2026-05-26   13:45:00 ironcondor             -170  -100.0%       1330 Negative Volatile         +14.05B   72.6 Positive GEX    17.08 YES     
+2026-05-28   13:45:00 ironcondor              250   100.0%       1330 Positive Weakening        +38.80B   94.9 Positive GEX    15.80 YES     
+2026-05-29   13:45:00 ironcondor              350   233.3%       1330 Positive Weakening        +43.53B   96.2 Positive GEX    15.28 YES     
+2026-06-01   13:45:00 ironcondor             -183  -100.0%       1330 Positive Weakening        +31.29B   92.3 Positive GEX    15.83 YES     
+2026-06-02   13:45:00 ironcondor              267   114.6%       1330 Positive Weakening        +13.36B   71.4 Positive GEX    15.99 YES     
+2026-06-04   13:45:00 ironcondor              196    83.4%       1330 Positive Weakening         +7.20B   60.1 Positive GEX    15.40 YES     
+2026-06-05   13:45:00 ironcondor             -130  -100.0%       1330 Positive Stable           -38.12B    1.0 Negative GEX    18.24         
+2026-06-08   13:45:00 ironcondor              -42   -36.5%       1330 Positive Weakening        -16.80B    8.7 Negative GEX    18.69 YES     
+2026-06-11   13:45:00 ironcondor              -70  -100.0%       1330 Negative Volatile          -7.77B   25.3 Negative GEX    19.68 YES     
+2026-06-12   13:45:00 ironcondor              400   400.0%       1330 Positive Weakening        +14.51B   74.7 Positive GEX    18.29 YES     
+2026-06-15   13:45:00 ironcondor             -198  -100.0%       1330 Positive Weakening        +24.62B   87.0 Positive GEX    16.14 YES     
+2026-06-16   13:45:00 ironcondor             -188  -100.0%       1330 Positive Weakening         -7.80B   24.8 Negative GEX    15.86 YES     
+2026-06-18   13:45:00 ironcondor              312   166.0%       1330 Positive Weakening         +4.20B   55.2 Positive GEX    16.67 YES     
+2026-06-22   13:45:00 ironcondor              345   222.6%       1330 Positive Weakening         -6.37B   30.4 Negative GEX    17.33         
+2026-06-23   13:45:00 ironcondor             -135  -100.0%       1330 Positive Weakening        -22.21B    3.3 Negative GEX    18.73         
+2026-06-25   13:45:00 ironcondor              405   426.3%       1330 Positive Weakening         -7.06B   27.4 Negative GEX    19.04 YES     
+2026-06-26   13:45:00 ironcondor             -120  -100.0%       1330 Positive Weakening         -6.70B   28.6 Negative GEX    18.80         
+2026-06-29   13:45:00 ironcondor             -165  -100.0%       1330 Positive Weakening        +11.39B   67.8 Positive GEX    17.76 YES     
+2026-06-30   13:45:00 ironcondor              340   212.5%       1330 Positive Stable           +41.29B   95.4 Positive GEX    16.63 YES     
+2026-07-02   13:45:00 ironcondor             -110  -100.0%       1330 Negative Volatile          -8.31B   22.8 Negative GEX    16.91 YES     
+2026-07-06   13:45:00 ironcondor               57    28.5%       1330 Positive Weakening        +25.30B   88.2 Positive GEX    15.97 YES     
+2026-07-07   13:45:00 ironcondor             -195  -100.0%       1330 Positive Weakening         -4.70B   34.0 Negative GEX    15.61 YES     
+2026-07-13   13:45:00 ironcondor             -136   -80.0%       1330 Positive Weakening         -8.84B   21.2 Negative GEX    16.64 YES     
+2026-07-14   13:45:00 ironcondor              302   152.5%       1330 Positive Weakening        +11.79B   68.5 Positive GEX    16.48 YES     
+2026-07-16   13:45:00 ironcondor              232   160.0%       1330 Positive Weakening         -7.12B   26.9 Negative GEX    16.47 YES     
+2026-07-17   13:45:00 ironcondor             -120  -100.0%       1330 Positive Stable           -41.48B    0.8 Negative GEX    18.04         
+2026-07-20   13:45:00 ironcondor             -145  -100.0%       1330 Positive Weakening         -8.06B   23.8 Negative GEX    18.26 YES     
+2026-07-21   13:45:00 ironcondor              267   114.6%       1330 Positive Weakening        +14.38B   73.9 Positive GEX    17.05 YES     
+2026-07-23   13:45:00 ironcondor               50    41.7%       1330 Positive Weakening        -17.11B    7.9 Negative GEX    19.47         
+2026-07-24   13:45:00 ironcondor             -160  -100.0%       1330 Positive Weakening         -0.47B   43.0 Negative GEX    18.06         
+2026-07-27   13:45:00 ironcondor             -125  -100.0%       1330 Negative Volatile          -7.29B   26.3 Negative GEX    19.45 YES     
+2026-07-28   13:45:00 ironcondor              350   233.3%       1330 Positive Weakening         +6.94B   59.6 Positive GEX    18.34         
 2026-07-30   13:45:00 ironcondor             -150  -100.0%       1339 Negative Trending          +6.17B  100.0 Positive GEX    17.96         
+2026-07-31   13:45:00 ironcondor             -112   -80.0%       1330 Positive Weakening        +29.83B   91.3 Positive GEX    16.57         
+2026-08-03   13:45:00 ironcondor              272   119.3%       1330 Positive Stable           +73.42B   99.2 Positive GEX    15.80         
 
 ========================================================================================================================
 Performance by HMM regime at entry
 ========================================================================================================================
 Group                  Trades    Total P/L    Avg P/L   Win Rate
-Negative Trending          20           59          3      30.0%
-Negative Volatile          19         -906        -48      21.1%
-Positive Stable             8         1548        194      75.0%
-Positive Weakening         21         1972         94      61.9%
+Negative Trending          98         3575         36      48.0%
+Negative Volatile          10        -1187       -119       0.0%
+Positive Stable             7          282         40      42.9%
+Positive Weakening         66         4345         66      51.5%
 
 ========================================================================================================================
 Performance by direct Net GEX sign at entry
 ========================================================================================================================
 Group                  Trades    Total P/L    Avg P/L   Win Rate
-Positive GEX               35         3937        112      62.9%
-Negative GEX               33        -1264        -38      21.2%
+Positive GEX              102         8167         80      58.8%
+Negative GEX               79        -1152        -15      30.4%
 
 ========================================================================================================================
 Performance by Net GEX percentile bucket at entry
 ========================================================================================================================
 Group                  Trades    Total P/L    Avg P/L   Win Rate
-0-25                       14        -1376        -98       7.1%
-25-50                      20          266         13      35.0%
-50-75                      17         1864        110      58.8%
-75-100                     17         1919        113      64.7%
+0-25                       44        -2440        -55      22.7%
+25-50                      45         1924         43      44.4%
+50-75                      51         3978         78      58.8%
+75-100                     41         3553         87      58.5%
 
 ========================================================================================================================
 Performance by VIX at entry (generic buckets - not yet tuned for this bot)
 ========================================================================================================================
 Group                  Trades    Total P/L    Avg P/L   Win Rate
-0-15                        1         -180       -180       0.0%
-15-18                      38         1560         41      47.4%
-18-20                      29         1293         45      37.9%
+0-15                        7          419         60      57.1%
+15-18                     117         4776         41      48.7%
+18-20                      56         1940         35      41.1%
+20-22                       1         -120       -120       0.0%
 
-Total P/L: $2,673
+Total P/L: $7,015
 
 ========================================================================================================================
 Filter simulations: HMM regimes
 ========================================================================================================================
-Skip Negative Trending    -> kept 48 trades, P/L $   2614  (skipped $     59)
-Skip Negative Volatile    -> kept 49 trades, P/L $   3579  (skipped $   -906)
-Skip Positive Stable      -> kept 60 trades, P/L $   1125  (skipped $   1548)
-Skip Positive Weakening   -> kept 47 trades, P/L $    701  (skipped $   1972)
+Skip Negative Trending    -> kept 83 trades, P/L $   3440  (skipped $   3575)
+Skip Negative Volatile    -> kept 171 trades, P/L $   8202  (skipped $  -1187)
+Skip Positive Stable      -> kept 174 trades, P/L $   6733  (skipped $    282)
+Skip Positive Weakening   -> kept 115 trades, P/L $   2670  (skipped $   4345)
 
 ========================================================================================================================
 Filter simulations: direct Net GEX condition
 ========================================================================================================================
-Trade only Positive GEX   -> 35 trades, P/L $   3937
-Trade only Negative GEX   -> 33 trades, P/L $  -1264
+Trade only Positive GEX   -> 102 trades, P/L $   8167
+Trade only Negative GEX   -> 79 trades, P/L $  -1152
 
 ========================================================================================================================
 Cross-bot overlap detail (same date, entry within 10 min, shared strike with a DIFFERENT bot folder)

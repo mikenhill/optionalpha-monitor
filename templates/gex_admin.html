@@ -149,10 +149,19 @@
     </div>
     
     <div class="section">
+      <h2>GEX Profile Backfill</h2>
+      <p>Recompute gex_profile_metrics (total_abs_gex percentile, above/below split) for every historical RTH GEX snapshot. Run after backfilling historical GEX data.</p>
+      <button id="backfill-gex-profile-btn" onclick="backfillGexProfile()">Backfill GEX Profile</button>
+      <div id="backfill-gex-profile-status" class="status" style="display: none;"></div>
+    </div>
+
+    <div class="section">
       <h2>Percentile Verification</h2>
       <p>Verify that all historical snapshots have percentile data for all metrics.</p>
       <button id="verify-pct-btn" onclick="verifyPercentiles()">Verify Percentiles</button>
+      <button id="backfill-pct-btn" onclick="backfillPercentiles()" style="margin-left:10px">Backfill Percentiles (recompute all time slots)</button>
       <div id="verify-pct-status" class="status" style="display: none;"></div>
+      <div id="backfill-pct-status" class="status" style="display: none;"></div>
       <div id="verify-pct-results" class="results"></div>
     </div>
 
@@ -267,6 +276,34 @@
       btn.disabled = false;
     }
     
+    async function backfillGexProfile() {
+      const btn = document.getElementById('backfill-gex-profile-btn');
+      const status = document.getElementById('backfill-gex-profile-status');
+
+      btn.disabled = true;
+      status.style.display = 'block';
+      status.className = 'status info';
+      status.textContent = 'Backfilling GEX profile metrics... (this may take a minute)';
+
+      try {
+        const r = await fetch('/api/admin/backfill-gex-profile', { method: 'POST' });
+        const d = await r.json();
+
+        if (d.error) {
+          status.className = 'status error';
+          status.textContent = 'Error: ' + d.error;
+        } else {
+          status.className = 'status success';
+          status.textContent = 'GEX profile backfill complete. Updated ' + d.updated + ' snapshots.';
+        }
+      } catch (e) {
+        status.className = 'status error';
+        status.textContent = 'Error: ' + e.message;
+      }
+
+      btn.disabled = false;
+    }
+
     async function trainHMM() {
       const btn = document.getElementById('train-hmm-btn');
       const status = document.getElementById('train-hmm-status');
@@ -379,6 +416,34 @@
       btn.disabled = false;
     }
 
+    async function backfillPercentiles() {
+      const btn = document.getElementById('backfill-pct-btn');
+      const status = document.getElementById('backfill-pct-status');
+
+      btn.disabled = true;
+      status.style.display = 'block';
+      status.className = 'status info';
+      status.textContent = 'Recomputing percentile_history for every time slot... (this may take a while)';
+
+      try {
+        const r = await fetch('/api/gex/backfill-percentiles');
+        const d = await r.json();
+
+        if (d.error) {
+          status.className = 'status error';
+          status.textContent = 'Error: ' + d.error;
+        } else {
+          status.className = d.success ? 'status success' : 'status error';
+          status.textContent = `Processed ${d.processed_slots}/${d.total_slots} time slots.` + (d.errors.length ? ` ${d.errors.length} errors.` : '');
+        }
+      } catch (e) {
+        status.className = 'status error';
+        status.textContent = 'Error: ' + e.message;
+      }
+
+      btn.disabled = false;
+    }
+
     async function verifyPercentiles() {
       const btn = document.getElementById('verify-pct-btn');
       const status = document.getElementById('verify-pct-status');
@@ -439,37 +504,44 @@
       const datetimeDateInput = document.getElementById('sync-datetime-date');
       const datetimeTimeInput = document.getElementById('sync-datetime-time');
       const timeslotTimeInput = document.getElementById('sync-timeslot-time');
-      const timeslotYearInput = document.getElementById('sync-timeslot-year');
-      const timeslotMonthInput = document.getElementById('sync-timeslot-month');
+      const syncYearInput = document.getElementById('sync-year');
+      const syncMonthInput = document.getElementById('sync-month');
 
       if (mode === 'all') {
         dateOnlyInput.disabled = true;
         datetimeDateInput.disabled = true;
         datetimeTimeInput.disabled = true;
         timeslotTimeInput.disabled = true;
-        timeslotYearInput.disabled = true;
-        timeslotMonthInput.disabled = true;
+        syncYearInput.disabled = true;
+        syncMonthInput.disabled = true;
       } else if (mode === 'date') {
         dateOnlyInput.disabled = false;
         datetimeDateInput.disabled = true;
         datetimeTimeInput.disabled = true;
         timeslotTimeInput.disabled = true;
-        timeslotYearInput.disabled = true;
-        timeslotMonthInput.disabled = true;
+        syncYearInput.disabled = true;
+        syncMonthInput.disabled = true;
       } else if (mode === 'datetime') {
         dateOnlyInput.disabled = true;
         datetimeDateInput.disabled = false;
         datetimeTimeInput.disabled = false;
         timeslotTimeInput.disabled = true;
-        timeslotYearInput.disabled = true;
-        timeslotMonthInput.disabled = true;
+        syncYearInput.disabled = true;
+        syncMonthInput.disabled = true;
       } else if (mode === 'timeslot') {
         dateOnlyInput.disabled = true;
         datetimeDateInput.disabled = true;
         datetimeTimeInput.disabled = true;
         timeslotTimeInput.disabled = false;
-        timeslotYearInput.disabled = false;
-        timeslotMonthInput.disabled = false;
+        syncYearInput.disabled = false;
+        syncMonthInput.disabled = false;
+      } else if (mode === 'month') {
+        dateOnlyInput.disabled = true;
+        datetimeDateInput.disabled = true;
+        datetimeTimeInput.disabled = true;
+        timeslotTimeInput.disabled = true;
+        syncYearInput.disabled = false;
+        syncMonthInput.disabled = false;
       }
     }
 
@@ -480,10 +552,10 @@
       const datetimeDateInput = document.getElementById('sync-datetime-date').value;
       const datetimeTimeInput = document.getElementById('sync-datetime-time').value;
       const timeslotTimeInput = document.getElementById('sync-timeslot-time').value;
-      const timeslotYearInput = document.getElementById('sync-timeslot-year').value;
-      const timeslotMonthInput = document.getElementById('sync-timeslot-month').value;
+      const syncYearInput = document.getElementById('sync-year').value;
+      const syncMonthInput = document.getElementById('sync-month').value;
 
-      console.log('[sync-admin] mode:', mode, 'dateOnlyInput:', dateOnlyInput, 'datetimeDateInput:', datetimeDateInput, 'datetimeTimeInput:', datetimeTimeInput, 'timeslotTimeInput:', timeslotTimeInput, 'timeslotYearInput:', timeslotYearInput, 'timeslotMonthInput:', timeslotMonthInput);
+      console.log('[sync-admin] mode:', mode, 'dateOnlyInput:', dateOnlyInput, 'datetimeDateInput:', datetimeDateInput, 'datetimeTimeInput:', datetimeTimeInput, 'timeslotTimeInput:', timeslotTimeInput, 'syncYearInput:', syncYearInput, 'syncMonthInput:', syncMonthInput);
 
       closeSyncModal();
 
@@ -504,11 +576,13 @@
           url += '&date=' + datetimeDateInput + '&time=' + datetimeTimeInput;
         } else if (mode === 'timeslot' && timeslotTimeInput) {
           url += '&time=' + timeslotTimeInput;
-          if (timeslotYearInput && timeslotMonthInput) {
-            url += '&year=' + timeslotYearInput + '&month=' + timeslotMonthInput;
+          if (syncYearInput && syncMonthInput) {
+            url += '&year=' + syncYearInput + '&month=' + syncMonthInput;
           } else {
             url += '&max_days=30';
           }
+        } else if (mode === 'month' && syncYearInput && syncMonthInput) {
+          url += '&year=' + syncYearInput + '&month=' + syncMonthInput;
         } else {
           url += '&max_days=30';
         }
@@ -600,25 +674,32 @@
             <option value="15:30">15:30</option>
             <option value="15:55">15:55</option>
           </select>
-          <br>
-          <small>Optional: Specify year/month (Mon-Fri only)</small><br>
-          Year: <input type="number" id="sync-timeslot-year" min="2024" max="2030" value="2026" disabled style="width: 70px;">
-          Month: <select id="sync-timeslot-month" disabled>
-            <option value="">All</option>
-            <option value="1">Jan</option>
-            <option value="2">Feb</option>
-            <option value="3">Mar</option>
-            <option value="4">Apr</option>
-            <option value="5">May</option>
-            <option value="6">Jun</option>
-            <option value="7">Jul</option>
-            <option value="8">Aug</option>
-            <option value="9">Sep</option>
-            <option value="10">Oct</option>
-            <option value="11">Nov</option>
-            <option value="12">Dec</option>
-          </select>
         </label>
+      </div>
+      <div class="modal-option">
+        <label>
+          <input type="radio" name="sync-mode" value="month" onchange="onSyncModeChange()">
+          All snapshots for a month/year
+        </label>
+      </div>
+      <div class="modal-option" style="margin-left: 24px;">
+        <small>Optional: Specify year/month (Mon-Fri only)</small><br>
+        Year: <input type="number" id="sync-year" min="2025" max="2030" value="2026" disabled style="width: 70px;">
+        Month: <select id="sync-month" disabled>
+          <option value="">All</option>
+          <option value="1">Jan</option>
+          <option value="2">Feb</option>
+          <option value="3">Mar</option>
+          <option value="4">Apr</option>
+          <option value="5">May</option>
+          <option value="6">Jun</option>
+          <option value="7">Jul</option>
+          <option value="8">Aug</option>
+          <option value="9">Sep</option>
+          <option value="10">Oct</option>
+          <option value="11">Nov</option>
+          <option value="12">Dec</option>
+        </select>
       </div>
       <div class="modal-buttons">
         <button onclick="closeSyncModal()">Cancel</button>

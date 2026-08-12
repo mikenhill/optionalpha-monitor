@@ -73,8 +73,8 @@ def calculate_net_gex(strikes):
     if not strikes:
         return 0
 
-    # Use raw 'total' field from JSON data, not derived calculation
-    return sum(r.get("total", 0) or 0 for r in strikes)
+    # Use 'net' field (new API format), fall back to 'total' (old API format)
+    return sum(r.get("net", 0) or r.get("total", 0) or 0 for r in strikes)
 
 
 def calculate_kcs(strikes, uprice):

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "description": "HMM feature set registry — single source of truth for which features the HMM uses. Both the GEX app and notebooks read from this file. When a new feature set is selected (by PCA, profit optimization, or manual choice), add a new entry here and mark it active.",
+  "feature_sets": [
+    {
+      "id": "fset-001",
+      "name": "original",
+      "full_id": "fset-001-original",
+      "features": ["dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex", "net_gex"],
+      "scale_factors": {
+        "dominance": 1,
+        "key2_call_vol": 1000,
+        "key_call_vol": 1000,
+        "kcs": 1,
+        "total_put_gex": 1000000000,
+        "net_gex": 1000000000
+      },
+      "n_states": 4,
+      "selection_method": "manual",
+      "mandatory_features": ["net_gex"],
+      "created_at": "2025-01-02T00:00:00Z",
+      "active": true,
+      "notes": "Original hand-picked feature set. Chosen for interpretability and dealer-positioning meaning. net_gex included for state labeling logic. Documented in session_notes.md and HMM_VERIFICATION_PLAN.md. WARNING: includes key_call_vol and key2_call_vol which are 0 for 53% of training data (pre-Nov 14, 2025 OptionAlpha API format has no cvol/pvol fields). These features are broken for live prediction — see session_notes.md 2026-08-05 entry."
+    },
+    {
+      "id": "fset-002",
+      "name": "pca-auto",
+      "full_id": "fset-002-pca-auto",
+      "features": ["net_gex", "gex_profile_combined", "dominance", "gex_total_pct", "key_call_vol", "vol_ratio"],
+      "scale_factors": {
+        "net_gex": 1000000000,
+        "gex_profile_combined": 1,
+        "dominance": 1,
+        "gex_total_pct": 1000000000,
+        "key_call_vol": 1000,
+        "vol_ratio": 1
+      },
+      "n_states": 4,
+      "selection_method": "pca-greedy",
+      "mandatory_features": ["net_gex"],
+      "correlation_threshold": 0.7,
+      "created_at": "2026-08-06T00:00:00Z",
+      "active": false,
+      "notes": "PCA-ranked greedy forward selection with correlation pruning (threshold=0.7). net_gex force-included. Eliminates redundant pairs (dominance/kcs r=0.93, key_call_vol/key2_call_vol r=0.88). Higher label stability (98.5% vs 91.3%) but lower test log-likelihood. Pending profit-driven validation. WARNING: includes key_call_vol and vol_ratio which are volume-dependent and broken for pre-Nov 14, 2025 data. Cannot be used until volume data is backfilled or features are replaced."
+    }
+  ]
+}

@@ -7,6 +7,9 @@ from controllers.base_controller import BaseController
 from dao.database import get_connection
 from middleware.test_mode import with_test_metadata
 
+# Earliest GEX date exposed in the app
+MIN_GEX_DATE_NDATE = 20250101
+
 
 class DatesController(BaseController):
     """Controller for dates-related API endpoints."""
@@ -26,9 +29,9 @@ class DatesController(BaseController):
                 cursor = con.execute('''
                     SELECT DISTINCT ndate 
                     FROM snapshot 
-                    WHERE symbol = 'SPX'
+                    WHERE symbol = 'SPX' AND ndate>=?
                     ORDER BY ndate DESC
-                ''')
+                ''', (MIN_GEX_DATE_NDATE,))
                 rows = cursor.fetchall()
             
             # Convert YYYYMMDD int to ISO format (YYYY-MM-DD)

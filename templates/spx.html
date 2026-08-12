@@ -37,6 +37,15 @@
     .status-ok { color: #198754; }
     .status-err { color: #dc3545; }
     select { font-size: 13px; padding: 5px 8px; border: 1px solid #ced4da; border-radius: 4px; }
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 8px; padding: 20px 24px; width: 420px; max-width: 90vw; box-shadow: 0 4px 24px rgba(0,0,0,0.25); }
+    .modal-box h3 { margin: 0 0 4px 0; font-size: 16px; }
+    .modal-box p.hint { color: #6c757d; font-size: 12px; margin: 0 0 14px 0; }
+    .modal-option { display: block; padding: 8px 10px; border: 1px solid #dee2e6; border-radius: 6px; margin-bottom: 8px; cursor: pointer; font-size: 13px; }
+    .modal-option:hover { background: #f1f3f5; }
+    .modal-option input { margin-right: 8px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   </style>
 </head>
 <body>
@@ -59,6 +68,23 @@
   <h1>SPX / VIX</h1>
   <p class="subtitle">EOD price history from GEX snapshots. Select a date to view 5-min intraday bars. This page is the single ingestion point for SPX and VIX 5-min data — everything downstream reads SQLite.</p>
 
+  <!-- Timezone offset confirmation modal -->
+  <div class="modal-overlay" id="tz-modal-overlay">
+    <div class="modal-box">
+      <h3 id="tz-modal-title">Confirm CSV Timestamp Offset</h3>
+      <p class="hint" id="tz-modal-detected"></p>
+      <div>
+        <label style="font-size:13px">Offset to apply (minutes, added to file time to get ET):</label>
+        <input type="number" id="tz-offset-input" style="width:90px;margin-left:8px">
+      </div>
+      <p class="hint" id="tz-modal-note" style="margin-top:10px"></p>
+      <div class="modal-actions">
+        <button class="btn" style="background:#e9ecef" onclick="closeTzModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmTzModal()">Confirm &amp; Upload</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SPX Data Management -->
   <div class="card">
     <div class="toolbar">
@@ -66,7 +92,7 @@
       <span id="spx-db-stats" class="status-msg">Checking…</span>
       <label class="btn btn-primary" style="cursor:pointer;margin-left:auto">
         ↑ Load SPX CSV
-        <input type="file" id="spx-file-input" accept=".csv" style="display:none" onchange="loadCsv('SPX', this.files[0])">
+        <input type="file" id="spx-file-input" accept=".csv" style="display:none" onchange="onCsvFileSelected('SPX', this.files[0])">
       </label>
       <button class="btn btn-danger" onclick="clearData('SPX')">✕ Clear SPX Data</button>
       <span id="spx-action-status" class="status-msg"></span>
@@ -83,7 +109,7 @@
       <span id="vix-db-stats" class="status-msg">Checking…</span>
       <label class="btn btn-primary" style="cursor:pointer;margin-left:auto">
         ↑ Load VIX CSV
-        <input type="file" id="vix-file-input" accept=".csv" style="display:none" onchange="loadCsv('VIX', this.files[0])">
+        <input type="file" id="vix-file-input" accept=".csv" style="display:none" onchange="onCsvFileSelected('VIX', this.files[0])">
       </label>
       <button class="btn btn-danger" onclick="clearData('VIX')">✕ Clear VIX Data</button>
       <span id="vix-action-status" class="status-msg"></span>
@@ -280,8 +306,84 @@
       loadSymbolIntraday(symbol, sel.value);
     }
 
+    // ---- Timezone offset auto-detection + confirmation modal ----
+    // SPX files always start with the RTH open bar, so the first row's time
+    // must map to ET 09:35 — the offset is derived directly from that.
+    // VIX files include pre-market bars, so the first row isn't a reliable
+    // anchor; we keep the historical ET-1h (US Central) assumption as the
+    // default, editable in case TradeStation's VIX format changes too.
+    let pendingCsv = { symbol: null, file: null };
+
+    function readFirstDataRowTime(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const lines = String(reader.result).split(/\r?\n/).filter(l => l.trim().length);
+            if (lines.length < 2) throw new Error('File has no data rows');
+            const header = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+            const timeIdx = header.indexOf('Time');
+            if (timeIdx === -1) throw new Error('No Time column found');
+            const cols = lines[1].split(',').map(c => c.replace(/"/g, '').trim());
+            resolve(cols[timeIdx]);
+          } catch (e) { reject(e); }
+        };
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(file.slice(0, 4096));
+      });
+    }
+
+    async function onCsvFileSelected(symbol, file) {
+      if (!file) return;
+      pendingCsv = { symbol, file };
+
+      let detected = null;
+      try { detected = await readFirstDataRowTime(file); } catch (e) { /* fall through */ }
+
+      let offsetMinutes, detectedText, noteText;
+      if (symbol === 'SPX') {
+        if (detected && /^\d{1,2}:\d{2}$/.test(detected)) {
+          const [hh, mm] = detected.split(':').map(Number);
+          const target = 9 * 60 + 35; // ET 09:35 — first RTH bar
+          offsetMinutes = target - (hh * 60 + mm);
+          detectedText = `First bar time in file: ${detected} — this is assumed to be the market open bar (ET 09:35).`;
+          noteText = `Auto-calculated offset: ${offsetMinutes >= 0 ? '+' : ''}${offsetMinutes} min. Adjust below if this looks wrong.`;
+        } else {
+          offsetMinutes = 0;
+          detectedText = 'Could not auto-detect the first bar time from this file.';
+          noteText = 'Enter the offset manually (minutes to add to the file time to reach ET).';
+        }
+      } else { // VIX
+        offsetMinutes = 60;
+        detectedText = detected
+          ? `First bar time in file: ${detected} (VIX includes pre-market bars, so this isn't the open — can't auto-derive from it).`
+          : 'Could not auto-detect the first bar time from this file.';
+        noteText = `Assuming the historical ET − 1 hour convention (+60 min). Adjust below if TradeStation's VIX format has changed.`;
+      }
+
+      document.getElementById('tz-modal-title').textContent = `Confirm ${symbol} CSV Timestamp Offset`;
+      document.getElementById('tz-modal-detected').textContent = detectedText;
+      document.getElementById('tz-modal-note').textContent = noteText;
+      document.getElementById('tz-offset-input').value = offsetMinutes;
+      document.getElementById('tz-modal-overlay').classList.add('open');
+    }
+
+    function closeTzModal() {
+      document.getElementById('tz-modal-overlay').classList.remove('open');
+      if (pendingCsv.symbol) document.getElementById(`${pendingCsv.symbol.toLowerCase()}-file-input`).value = '';
+      pendingCsv = { symbol: null, file: null };
+    }
+
+    function confirmTzModal() {
+      const offsetMinutes = parseInt(document.getElementById('tz-offset-input').value, 10) || 0;
+      const { symbol, file } = pendingCsv;
+      document.getElementById('tz-modal-overlay').classList.remove('open');
+      pendingCsv = { symbol: null, file: null };
+      loadCsv(symbol, file, offsetMinutes);
+    }
+
     // ---- Load CSV (symbol-aware) ----
-    async function loadCsv(symbol, file) {
+    async function loadCsv(symbol, file, offsetMinutes) {
       if (!file) return;
       const key = symbol.toLowerCase();
       const status = document.getElementById(`${key}-action-status`);
@@ -289,12 +391,12 @@
       const fd = new FormData();
       fd.append('file', file);
       try {
-        const r = await fetch(`/api/market-data/load-csv?symbol=${symbol}`, { method: 'POST', body: fd });
+        const r = await fetch(`/api/market-data/load-csv?symbol=${symbol}&offset_minutes=${encodeURIComponent(offsetMinutes)}`, { method: 'POST', body: fd });
         const d = await r.json();
         if (d.error) {
           status.textContent = 'Error: ' + d.error; status.className = 'status-msg status-err';
         } else {
-          status.textContent = `✓ ${d.dates_loaded} date(s), ${d.rows_loaded} bars · ${fmtNdate(d.min_date)} → ${fmtNdate(d.max_date)}`;
+          status.textContent = `✓ [offset ${d.offset_minutes >= 0 ? '+' : ''}${d.offset_minutes}min] ${d.dates_loaded} date(s), ${d.rows_loaded} bars · ${fmtNdate(d.min_date)} → ${fmtNdate(d.max_date)}`;
           status.className = 'status-msg status-ok';
           checkStats(symbol);
           loadEod(symbol);
