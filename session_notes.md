@@ -1,6 +1,79 @@
 # Session Notes
 
-## 2026-08-10
+## 2026-08-13
+
+### Active Work
+
+Rebuild the HMM profit-driven feature selection notebook around a two-horizon market model, run it against the new `bots/Lean 7` scanners, deploy the winning `net_gex`-only feature set to production, retrain the HMM, re-enrich all 7 Lean scanner position logs, and evaluate the OptionAlpha native GEX filters for bot entry conditions.
+
+### Two-Horizon Model Architecture
+
+Refined the HMM analysis from a single completed-day label to two causal, time-separated outputs:
+
+1. **`day_context_1030`** — a classification fixed at/after 10:30 ET using only data available by then. Answers: *"Is this the type of day this scanner tends to work?"*
+2. **`intraday_state`** — the ~30-minute HMM state at or before the scanner's entry time. Answers: *"Should this scanner execute now?"*
+
+Completed-day "rising/flat/falling" labels are no longer used for same-day entry decisions (look-ahead leakage prevention). Scanner decision concept: `scanner_conditions_pass AND day_context_is_allowed AND intraday_state_is_allowed`.
+
+### HMM Feature Set Selection (Profit-Driven)
+
+Ran `gex_hmm_profit_selection.ipynb` against the 9 original scanner cases and then the 7 `bots/Lean 7` scanner cases. Greedy forward selection maximized macro-averaged **regime profit spread** on the chronological test split.
+
+| Scanner set | Winning features | Profit spread | Notes |
+|---|---:|---:|---|
+| 9 original | `['net_gex', 'dist_to_key']` | 187.55 | Day context + intraday combined adds +55.77 spread |
+| Lean 7 | `['net_gex', 'oi_ratio', 'kcs']` | 365.70 | Day context hurts when combined (-222.05 vs intraday-only) |
+
+Both runs agreed that `net_gex` is the single most important feature. Because the second and third features differed between scanner sets (sensitive to which scanners are included, a sign of instability/overfitting risk), and because `net_gex` alone is the most robust and hardest to overfit, the production deployment was simplified to `['net_gex']`.
+
+### Production Deployment
+
+1. **Registered `fset-003-net-gex-only` in `hmm_feature_sets.json`** and marked it `active`. fset-001 and fset-002 remain in the registry but are no longer active and carry superseded/warning notes.
+2. **Updated `gex_viewer.py`**:
+   - `HMM_FEATURES = ["net_gex"]`
+   - `_HMM_SCALE = { "net_gex": 1e9 }`
+   - `_HMM_ROW_KEYS = ("net_gex",)`
+3. **Retrained the HMM** via the GEX Admin "Train HMM" button (force). Result:
+   - Model version: `hmm-v3-tod-20260813T123119Z`
+   - 5,638 training samples
+   - 4 states: Negative Volatile / Positive Weakening / Positive Stable / Negative Trending
+   - 5,632 snapshots backfilled with `hmm_label` (0 unlabeled)
+
+### Re-enrichment of Lean 7 Scanners
+
+Filtered each `positions - backtest.csv` to post-2025-01-01 trades (pre-2025 dates have no GEX snapshots), then ran `enrich_backtest_csv.py` for all 7 `bots/Lean 7` scanners. Generated `*_post2025.csv`, `*_post2025_hmm_enriched.tsv`, and `backtest_enrichment_report.txt` in each scanner directory.
+
+Key findings from post-2025 enriched data:
+
+- **Gamma Scalper** is the only scanner where skipping a regime improves P/L: skipping **Negative Trending** improves P/L from $5,679 to $7,209 (+$1,530). Negative Trending has negative expectancy (-$38/trade, 40% WR, avg loss -$214 vs avg win $226).
+- **Flat Fly, 145pm Sandwich, Afternoon Paycheck, Gold Rush, 0DTE Put Hedge, Gold Bull 1DTE** have all regimes profitable; skipping any single regime throws away profit.
+- **0DTE Put Hedge** is a true hedge: 4.3% overall WR, but average win is $3,998 vs average loss -$151. All profit comes from 2 trades in Negative Trending.
+- **Gold Bull 1DTE** and **Gold Rush** do best in negative-gamma regimes (Negative Volatile / Negative Trending), opposite to Gamma Scalper.
+- **Afternoon Paycheck** has the highest consistency: 84.3% WR overall, 90.9% WR in Positive Stable.
+
+### OptionAlpha Native GEX Filters
+
+Evaluated the 5 new GEX filters OptionAlpha exposed for backtests/bots (net gex threshold, max abs gex strike threshold, strike equality check, above/below net gex asymmetry, price position above max abs strike). Decision:
+
+- **Do not add them to the HMM.** They are alternative expressions of the same gamma signal already captured by `net_gex`. Adding correlated GEX features increases overfitting risk without improving regime separation.
+- **Use them as bot-specific entry filters instead.** They are hard yes/no conditions at trade entry, which is a different use case from the HMM's soft time-varying regime state. A filter simulator can be built if needed to test thresholds per scanner.
+
+### Files Changed
+
+- `gex_hmm_profit_selection.ipynb` — full rebuild with two-horizon model, production/research feature pools, three model comparisons (day-only / intraday-only / combined), and research-only side analysis.
+- `hmm_feature_sets.json` — added `fset-003-net-gex-only` as active.
+- `gex_viewer.py` — `HMM_FEATURES`, `_HMM_SCALE`, `_HMM_ROW_KEYS` updated to single-feature `net_gex`.
+- `hmm_scoring_bots.json` — restructured to point at 7 `bots/Lean 7` cases.
+- `bots/Lean 7/*` — generated `*_post2025.csv`, `*_post2025_hmm_enriched.tsv`, and `backtest_enrichment_report.txt` for all 7 scanners.
+
+### Pending Items
+
+1. Wire `gex_viewer.py` to read `HMM_FEATURES` dynamically from `hmm_feature_sets.json` instead of hardcoding them.
+2. Rebuild ML labels and retrain ML models now that the HMM is updated, if ML tab analysis depends on HMM labels.
+3. Optionally build an OptionAlpha GEX filter simulator for threshold testing.
+
+---
+
 
 ### Active Work
 

@@ -832,7 +832,17 @@ The format is **snapshot-date dependent** (OptionAlpha changed internal storage 
 - Bucket snapping ensures medians are always based on enough data (~396 snapshots), even when live snapshots arrive at arbitrary times (1101, 1137, etc.).
 - The `_build_hmm_matrix` path uses `ntime >= 930`; the `_backfill_hmm_labels_for_snapshot` path that writes `hmm_label` uses `ntime >= 935`, creating a small 5-minute coverage gap that is a known inconsistency, not a correctness bug.
 
-### 2a. HMM Volume Features Excluded
+### 2a. HMM `net_gex`-Only Feature Set
+**Decision:** Production HMM uses a single feature: `net_gex` (active as `fset-003-net-gex-only` in `hmm_feature_sets.json`).
+**Rationale:**
+- Profit-driven greedy forward selection across two scanner sets (9 original and 7 `Lean 7`) consistently identified `net_gex` as the core signal.
+- The 9-scanner winner was `['net_gex', 'dist_to_key']`; the Lean 7 winner was `['net_gex', 'oi_ratio', 'kcs']`. The second/third features differed between scanner sets, indicating sensitivity to the included scanners (overfitting risk).
+- `net_gex`-only is the most robust, hardest to overfit, and has full 2025-01-01+ coverage with no volume/VIX dependency.
+- SPX, VIX, and volume features were tested and did not add value; current-day VIX is not available live and volume data is missing pre-Nov 14, 2025.
+- Auto-labeling still sorts the 4 HMM states by mean `net_gex` (Positive Stable / Positive Weakening / Negative Trending / Negative Volatile).
+
+### 2b. HMM Volume Features Excluded
+
 **Decision:** 7 volume-dependent features are excluded from HMM feature selection: `key_call_vol`, `key2_call_vol`, `key_put_vol`, `key2_put_vol`, `total_call_vol`, `total_put_vol`, `vol_ratio`.
 **Rationale:**
 - The OptionAlpha API format changed on Nov 14, 2025. Pre-Nov 14 data (NESTED format) has no `cvol`/`pvol` fields, so these features are 0 for 53% of training data (3,004 of 5,623 snapshots).

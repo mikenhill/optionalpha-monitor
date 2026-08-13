@@ -19,8 +19,8 @@
       "selection_method": "manual",
       "mandatory_features": ["net_gex"],
       "created_at": "2025-01-02T00:00:00Z",
-      "active": true,
-      "notes": "Original hand-picked feature set. Chosen for interpretability and dealer-positioning meaning. net_gex included for state labeling logic. Documented in session_notes.md and HMM_VERIFICATION_PLAN.md. WARNING: includes key_call_vol and key2_call_vol which are 0 for 53% of training data (pre-Nov 14, 2025 OptionAlpha API format has no cvol/pvol fields). These features are broken for live prediction — see session_notes.md 2026-08-05 entry."
+      "active": false,
+      "notes": "Original hand-picked feature set. Chosen for interpretability and dealer-positioning meaning. net_gex included for state labeling logic. Documented in session_notes.md and HMM_VERIFICATION_PLAN.md. WARNING: includes key_call_vol and key2_call_vol which are 0 for 53% of training data (pre-Nov 14, 2025 OptionAlpha API format has no cvol/pvol fields). These features are broken for live prediction — see session_notes.md 2026-08-05 entry. SUPERSEDED by fset-003-net-gex-only on 2026-08-12."
     },
     {
       "id": "fset-002",
@@ -42,6 +42,21 @@
       "created_at": "2026-08-06T00:00:00Z",
       "active": false,
       "notes": "PCA-ranked greedy forward selection with correlation pruning (threshold=0.7). net_gex force-included. Eliminates redundant pairs (dominance/kcs r=0.93, key_call_vol/key2_call_vol r=0.88). Higher label stability (98.5% vs 91.3%) but lower test log-likelihood. Pending profit-driven validation. WARNING: includes key_call_vol and vol_ratio which are volume-dependent and broken for pre-Nov 14, 2025 data. Cannot be used until volume data is backfilled or features are replaced."
+    },
+    {
+      "id": "fset-003",
+      "name": "net-gex-only",
+      "full_id": "fset-003-net-gex-only",
+      "features": ["net_gex"],
+      "scale_factors": {
+        "net_gex": 1000000000
+      },
+      "n_states": 4,
+      "selection_method": "profit-greedy-lean7",
+      "mandatory_features": ["net_gex"],
+      "created_at": "2026-08-12T00:00:00Z",
+      "active": true,
+      "notes": "Single-feature model selected by profit-driven greedy forward selection across the Lean 7 scanners. net_gex alone was the most robust choice — both the 9-scanner and Lean 7 runs agreed on net_gex as the core signal, and additional features (dist_to_key, oi_ratio, kcs) were sensitive to which scanners were included (overfitting risk). net_gex-only is the hardest to overfit and captures the core dealer-positioning signal. Bootstrap CI excludes 0 in both runs. Transition persistence 96.7-96.9%. Full 2025-01-01+ coverage (no volume/VIX dependency). Production-eligible (net_gex available live in every snapshot). SPX, VIX, and volume features were tested and did not add value."
     }
   ]
 }

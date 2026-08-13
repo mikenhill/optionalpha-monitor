@@ -1,0 +1,51 @@
+{
+  "description": "Scanner evaluation manifest for HMM profit-driven feature selection. Each entry in 'cases' represents one scanner (one positions - backtest.csv file), not a bot directory. The notebook loads each case, runs the three model comparisons (day-context-only / intraday-state-only / combined), and reports per-scanner results plus a configurable macro-average. Add, remove, enable, disable, or reweight a scanner by editing this file -- no code changes needed. Paths are relative to the optionalpha-monitor project root.",
+  "cases": [
+    {
+      "id": "flat-fly-scanner",
+      "positions_path": "bots/Lean 7/Flat Fly scanner/positions - backtest.csv",
+      "enabled": true,
+      "weight": 1.0
+    },
+    {
+      "id": "145pm-sandwich",
+      "positions_path": "bots/Lean 7/145pm Sandwich scanner/positions - backtest.csv",
+      "enabled": true,
+      "weight": 1.0
+    },
+    {
+      "id": "afternoon-paycheck",
+      "positions_path": "bots/Lean 7/Afternoon Paycheck scanner/positions - backtest.csv",
+      "enabled": true,
+      "weight": 1.0
+    },
+    {
+      "id": "gamma-scalper",
+      "positions_path": "bots/Lean 7/Gamma Scalper scanner/positions - backtest.csv",
+      "enabled": true,
+      "weight": 1.0
+    },
+    {
+      "id": "gold-rush",
+      "positions_path": "bots/Lean 7/Gold Rush scanner/positions - backtest.csv",
+      "enabled": true,
+      "weight": 1.0
+    },
+    {
+      "id": "0dte-put-hedge",
+      "positions_path": "bots/Lean 7/0DTE Put Hedge scanner/positions - backtest.csv",
+      "enabled": true,
+      "weight": 1.0
+    },
+    {
+      "id": "gold-bull-1dte",
+      "positions_path": "bots/Lean 7/Gold Bull 1DTE scanner/positions - backtest.csv",
+      "enabled": true,
+      "weight": 1.0
+    }
+  ],
+  "macro_average": {
+    "method": "weighted",
+    "description": "How per-scanner results are aggregated into a single score for feature selection. 'weighted' uses each case's 'weight' field; 'simple' takes an unweighted mean. The weighted default prevents one scanner with the most trades from dominating the model."
+  }
+}

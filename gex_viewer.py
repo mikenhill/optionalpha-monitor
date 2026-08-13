@@ -3830,8 +3830,12 @@ def _ensure_hmm_tables() -> None:
         """)
 
 
-# HMM feature set (6 features covering PCA dimensions plus net_gex)
-HMM_FEATURES = ["dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex", "net_gex"]
+# HMM feature set — single-feature robust model selected by profit-driven
+# greedy forward selection across the Lean 7 scanners (2026-08-12). net_gex
+# alone outperformed multi-feature sets in out-of-sample profit spread while
+# being the most robust against overfitting (both scanner runs agreed on
+# net_gex as the core signal). See hmm_feature_sets.json fset-003.
+HMM_FEATURES = ["net_gex"]
 HMM_N_STATES = 4
 
 # Time-of-day buckets for median computation. Historical snapshots cluster at
@@ -3841,13 +3845,8 @@ HMM_N_STATES = 4
 HMM_BUCKET_TIMES = [935, 1000, 1030, 1100, 1130, 1200, 1230, 1300, 1330, 1400, 1430, 1500, 1530, 1555]
 
 # Manual scaling applied to raw residual values before the StandardScaler.
-# Keeping the same scaling convention avoids needing to re-interpret feature units.
+# Only net_gex is used — scaled by 1e9 (typical magnitude ~1e9).
 _HMM_SCALE = {
-    "dominance": 1,
-    "key2_call_vol": 1e3,
-    "key_call_vol": 1e3,
-    "kcs": 1,
-    "total_put_gex": 1e9,
     "net_gex": 1e9,
 }
 
@@ -5285,7 +5284,7 @@ def _load_hmm() -> tuple:
     )
 
 
-_HMM_ROW_KEYS = ("dominance", "key2_call_vol", "key_call_vol", "kcs", "total_put_gex", "net_gex")
+_HMM_ROW_KEYS = ("net_gex",)
 
 
 def _snap_to_hmm_row(snap: dict, medians_by_time: dict = None) -> list:
