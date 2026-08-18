@@ -1,0 +1,37 @@
+Family,MinN,Portfolio,Rules,H2 raw,H2 filtered,Delta,Trades cut
+HMM regime,5,Lean 5,0,29837,29837,0,0
+HMM regime,5,Lean 6,0,33042,33042,0,0
+HMM regime,5,Lean 7,2,36215,32609,-3606,16
+HMM regime,8,Lean 5,0,29837,29837,0,0
+HMM regime,8,Lean 6,0,33042,33042,0,0
+HMM regime,8,Lean 7,2,36215,32609,-3606,16
+HMM regime,12,Lean 5,0,29837,29837,0,0
+HMM regime,12,Lean 6,0,33042,33042,0,0
+HMM regime,12,Lean 7,1,36215,37949,1734,11
+Net GEX sign,5,Lean 5,0,29837,29837,0,0
+Net GEX sign,5,Lean 6,0,33042,33042,0,0
+Net GEX sign,5,Lean 7,2,36215,33042,-3173,19
+Net GEX sign,8,Lean 5,0,29837,29837,0,0
+Net GEX sign,8,Lean 6,0,33042,33042,0,0
+Net GEX sign,8,Lean 7,1,36215,32764,-3451,17
+Net GEX sign,12,Lean 5,0,29837,29837,0,0
+Net GEX sign,12,Lean 6,0,33042,33042,0,0
+Net GEX sign,12,Lean 7,1,36215,32764,-3451,17
+Net GEX pct bucket,5,Lean 5,1,29837,29746,-91,9
+Net GEX pct bucket,5,Lean 6,2,33042,33987,945,27
+Net GEX pct bucket,5,Lean 7,4,36215,32262,-3953,35
+Net GEX pct bucket,8,Lean 5,0,29837,29837,0,0
+Net GEX pct bucket,8,Lean 6,1,33042,34078,1036,18
+Net GEX pct bucket,8,Lean 7,1,36215,37251,1036,18
+Net GEX pct bucket,12,Lean 5,0,29837,29837,0,0
+Net GEX pct bucket,12,Lean 6,0,33042,33042,0,0
+Net GEX pct bucket,12,Lean 7,0,36215,36215,0,0
+VIX bucket,5,Lean 5,1,29837,29592,-245,7
+VIX bucket,5,Lean 6,1,33042,32797,-245,7
+VIX bucket,5,Lean 7,3,36215,32797,-3418,26
+VIX bucket,8,Lean 5,0,29837,29837,0,0
+VIX bucket,8,Lean 6,0,33042,33042,0,0
+VIX bucket,8,Lean 7,1,36215,32562,-3653,16
+VIX bucket,12,Lean 5,0,29837,29837,0,0
+VIX bucket,12,Lean 6,0,33042,33042,0,0
+VIX bucket,12,Lean 7,1,36215,32562,-3653,16

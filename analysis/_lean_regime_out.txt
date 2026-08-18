@@ -1,0 +1,140 @@
+﻿============================================================================================================
+  0. ENRICHMENT COVERAGE
+============================================================================================================
+Lean 5: 360 trades | unresolved scanner 0 | missing regime 0 | missing GEX sign 0 | missing VIX 0
+   P/L check $63,001
+Lean 7: 542 trades | unresolved scanner 0 | missing regime 0 | missing GEX sign 0 | missing VIX 0
+   P/L check $70,037
+
+============================================================================================================
+  1. PER-SCANNER x HMM REGIME (Lean 7 book, 542 trades)
+============================================================================================================
+
+Flat Fly  ù  68 trades, $11,387 total
+  Regime                  n  Total P/L   Win%     Avg  AvgRisk     RoR
+  Negative Trending      41      2,797   26.8      68      117   58.3%
+  Negative Volatile      17      4,086   29.4     240      116  207.7%
+  Positive Weakening     10      4,504   40.0     450      125  360.0%
+
+1:45 Sandwich  ù  113 trades, $8,556 total
+  Regime                  n  Total P/L   Win%     Avg  AvgRisk     RoR
+  Negative Trending      38      4,375   68.4     115      186   61.9%
+  Negative Volatile      22        419   45.5      19      184   10.4%
+  Positive Stable        16      2,308   68.8     144      188   76.8%
+  Positive Weakening     37      1,454   48.6      39      202   19.4%
+
+Afternoon Paycheck  ù  88 trades, $10,980 total
+  Regime                  n  Total P/L   Win%     Avg  AvgRisk     RoR
+  Negative Trending      33      5,351   84.8     162      727   22.3%
+  Positive Stable        11      1,928   90.9     175      781   22.4%
+  Positive Weakening     44      3,701   81.8      84      759   11.1%
+
+Gold Rush  ù  41 trades, $12,268 total
+  Regime                  n  Total P/L   Win%     Avg  AvgRisk     RoR
+  Negative Trending      16      6,839   56.2     427      234  182.8%
+  Negative Volatile      10      2,480   50.0     248      250   99.1%
+  Positive Weakening     15      2,949   33.3     197      237   83.0%
+
+Gold Bull 1DTE  ù  50 trades, $19,810 total
+  Regime                  n  Total P/L   Win%     Avg  AvgRisk     RoR
+  Negative Trending      12      3,306   50.0     276      318   86.6%
+  Negative Volatile      19      9,970   63.2     525      364  144.3%
+  Positive Stable         4        264   25.0      66      400   16.5%
+  Positive Weakening     15      6,270   60.0     418      312  133.8%
+
+Overnight GEX Scalper  ù  136 trades, $5,679 total
+  Regime                  n  Total P/L   Win%     Avg  AvgRisk     RoR
+  Negative Trending      40     -1,530   40.0     -38      554   -6.9%  <== NEGATIVE
+  Negative Volatile      47        736   51.1      16      523    3.0%
+  Positive Stable        15      1,766   60.0     118      627   18.8%
+  Positive Weakening     34      4,707   73.5     138      634   21.8%
+
+0DTE Put Hedge  ù  46 trades, $1,357 total
+  Regime                  n  Total P/L   Win%     Avg  AvgRisk     RoR
+  Negative Trending      14      3,935    7.1     281      164  171.9%
+  Negative Volatile       4       -587    0.0    -147      147 -100.0%  <== NEGATIVE
+  Positive Stable         1       -155    0.0    -155      155 -100.0%  <== NEGATIVE
+  Positive Weakening     27     -1,836    3.7     -68      144  -47.1%  <== NEGATIVE
+
+============================================================================================================
+  2. PER-SCANNER x NET GEX SIGN
+============================================================================================================
+Scanner                  PosGEX n  PosGEX P/L  PosWin%  NegGEX n  NegGEX P/L  NegWin%
+------------------------------------------------------------------------------------------------------------
+Flat Fly                       35       6,497     31.4        33       4,890     27.3
+1:45 Sandwich                  76       7,293     63.2        37       1,263     45.9
+Afternoon Paycheck             87      11,711     85.1         1        -731      0.0
+Gold Rush                      24       7,294     41.7        17       4,974     52.9
+Gold Bull 1DTE                 29       7,370     48.3        21      12,440     66.7
+Overnight GEX Scalper          72       4,506     58.3        64       1,173     50.0
+0DTE Put Hedge                 39       2,385      5.1         7      -1,028      0.0
+
+============================================================================================================
+  3. PER-SCANNER x VIX BUCKET
+============================================================================================================
+                          sum                          size                 
+vix_bucket              15-18   18-22     <15    >=22 15-18 18-22  <15  >=22
+scanner                                                                     
+0DTE Put Hedge         3073.0 -1386.0  -330.0     0.0  35.0   8.0  3.0   0.0
+1:45 Sandwich          6917.0  1527.0   112.0     0.0  87.0  20.0  6.0   0.0
+Afternoon Paycheck     3635.0  4450.0   970.0  1925.0  49.0  17.0  9.0  13.0
+Flat Fly               2843.0  8414.0     0.0   130.0  21.0  34.0  0.0  13.0
+Gold Bull 1DTE         6314.0  5182.0  3280.0  5034.0  28.0   9.0  6.0   7.0
+Gold Rush              6700.0   481.0  2521.0  2566.0  22.0  10.0  2.0   7.0
+Overnight GEX Scalper  1040.0  3174.0   862.0   603.0  63.0  55.0  2.0  16.0
+
+============================================================================================================
+  4. CANDIDATE OVERLAY RULES + SPLIT-SAMPLE VALIDATION
+============================================================================================================
+In-sample (H1):  2025-01 .. 2025-10
+Out-of-sample (H2): 2025-11 .. 2026-08
+
+Rule = skip (scanner, regime) cells that are net negative.
+A rule VALIDATES only if the cell is negative in BOTH halves.
+
+Scanner                 Regime                Full P/L    n   H1 P/L   n   H2 P/L   n   Verdict
+------------------------------------------------------------------------------------------------------------
+Overnight GEX Scalper   Negative Trending       -1,530   40      142  22   -1,672  18   REJECTED (sign flip)
+0DTE Put Hedge          Positive Weakening      -1,836   27     -102  16   -1,734  11   VALIDATED
+
+Validated rules: [('0DTE Put Hedge', 'Positive Weakening')]
+Rejected rules:  [('Overnight GEX Scalper', 'Negative Trending')]
+
+============================================================================================================
+  5. LEAN 5 / 6 / 7 ù RAW vs VALIDATED OVERLAY
+============================================================================================================
+Portfolio  Variant  Rules  Trades Total P/L  Win%   PF   MaxDD   RoDD AvgP/L AnnSharpe LosMon WorstMon RiskDeployed   RoR Top1%
+   Lean 5      raw      0     360   $63,001 57.2% 3.06 $-1,900 3,316%   $175      5.73   1/20    $-951     $122,402 51.5%  2.8%
+   Lean 5 +overlay      0     360   $63,001 57.2% 3.06 $-1,900 3,316%   $175      5.73   1/20    $-951     $122,402 51.5%  2.8%
+   Lean 6      raw      0     496   $68,680 56.5% 2.59 $-2,122 3,237%   $138      6.78   1/20    $-653     $200,107 34.3%  2.6%
+   Lean 6 +overlay      0     496   $68,680 56.5% 2.59 $-2,122 3,237%   $138      6.78   1/20    $-653     $200,107 34.3%  2.6%
+   Lean 7      raw      0     542   $70,037 52.0% 2.40 $-2,773 2,526%   $129      4.89   1/20  $-1,303     $207,035 33.8%  8.7%
+   Lean 7 +overlay      1     515   $71,873 54.6% 2.56 $-2,458 2,924%   $140      5.00   1/20    $-988     $203,138 35.4%  8.4%
+
+============================================================================================================
+  6. HONEST TEST ù overlay applied to H2 ONLY (rules fit on H1)
+============================================================================================================
+Re-derive rules using H1 alone, then measure the effect on H2.
+
+Rules derived from H1 only (2):
+   skip 0DTE Put Hedge in Negative Trending  (H1: $-1,405 over 9)
+   skip 0DTE Put Hedge in Positive Weakening  (H1: $-102 over 16)
+
+Portfolio     H2 raw P/L   H2 n  H2 overlay P/L     n     Delta   Verdict
+------------------------------------------------------------------------------------------------------------
+Lean 5            29,837    179          29,837   179        +0   HURT
+Lean 6            33,042    264          33,042   264        +0   HURT
+Lean 7            36,215    283          32,609   267    -3,606   HURT
+
+============================================================================================================
+  7. REGIME FREQUENCY & PORTFOLIO-LEVEL REGIME P/L
+============================================================================================================
+Regime                   L7 n     L7 P/L  L7 Win%   L6 n     L6 P/L   L5 n     L5 P/L
+------------------------------------------------------------------------------------------------------------
+Negative Trending         194     25,073     50.0    180     21,138    140     22,668
+Negative Volatile         119     17,104     47.1    115     17,691     68     16,955
+Positive Stable            47      6,111     66.0     46      6,266     31      4,500
+Positive Weakening        182     21,749     53.8    155     23,585    121     18,878
+
+
+Exports -> G:\My Drive\Colab Notebooks\optionalpha-monitor\analysis

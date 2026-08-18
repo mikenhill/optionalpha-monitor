@@ -1,0 +1,35 @@
+File: positions - backtest-2025-lean5.csv -> positions - backtest-2025-lean5_hmm_enriched.tsv
+Rows processed: 360
+
+Performance by HMM Regime
+Regime                   Trades    Total P/L   Win Rate
+Negative Trending           140     22668.00      57.1%
+Negative Volatile            68     16955.00      47.1%
+Positive Stable              31      4500.00      71.0%
+Positive Weakening          121     18878.00      59.5%
+
+Performance by Net GEX Sign
+Sign                     Trades    Total P/L   Win Rate
+Positive GEX                251     40165.00      62.5%
+Negative GEX                109     22836.00      45.0%
+
+Performance by Net GEX Percentile Bucket
+Bucket                   Trades    Total P/L   Win Rate
+0-25                         58     13056.00      39.7%
+25-50                        83     13790.00      51.8%
+50-75                       120     21662.00      65.0%
+75-100                       99     14493.00      62.6%
+
+Performance by VIX Bucket
+Bucket                   Trades    Total P/L   Win Rate
+15-18                       207     26409.00      57.5%
+18-22                        90     20054.00      54.4%
+<15                          23      6883.00      73.9%
+>=22                         40      9655.00      52.5%
+
+Go/No-Go Filter Simulations
+Filter                                     Trades    Total P/L
+Skip Negative Volatile                        292     46046.00
+Skip Negative Trending + Negative GEX         320     56782.00
+Skip VIX >= 22                                320     53346.00
+VIX >= 15 + Positive GEX                      232     36286.00

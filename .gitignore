@@ -13,3 +13,6 @@ force_*.py
 test_*.py
 *.gsheet
 gex.db
+
+*.gdoc
+

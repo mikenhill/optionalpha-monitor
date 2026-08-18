@@ -1,0 +1,47 @@
+The following positions were filtered from the combined results because they had leg conflicts with existing open positions.
+Jan 6, 2025
+Test B position 5,985 short put conflicted with existing Test C position 5,985 long put
+Jan 31, 2025
+Test B position 6,070 long put conflicted with existing Test A position 6,070 short put
+Feb 14, 2025
+Test B position 6,110 long put conflicted with existing Test C position 6,110 short put
+Feb 18, 2025
+Test B position 6,105 short put conflicted with existing Test C position 6,105 long put
+May 13, 2025
+Test B position 5,890 long put conflicted with existing Test C position 5,890 short put
+May 19, 2025
+Test B position 5,970 short call conflicted with existing Test A position 5,970 long call
+May 27, 2025
+Test B position 5,905 long put conflicted with existing Test C position 5,905 short put
+Jun 3, 2025
+Test B position 5,970 long put conflicted with existing Test C position 5,970 short put
+Jun 9, 2025
+Test B position 6,010 long put conflicted with existing Test C position 6,010 short put
+Jun 16, 2025
+Test B position 6,030 long put conflicted with existing Test C position 6,030 short put
+Jun 30, 2025
+Test B position 6,175 long put conflicted with existing Test A position 6,175 short put
+Jul 18, 2025
+Test B position 6,285 long put conflicted with existing Test C position 6,285 short put
+Aug 8, 2025
+Test B position 6,380 long put conflicted with existing Test C position 6,380 short put
+Aug 11, 2025
+Test B position 6,380 short put conflicted with existing Test C position 6,380 long put
+Sep 30, 2025
+Test B position 6,640 short put conflicted with existing Test C position 6,640 long put
+Oct 20, 2025
+Test B position 6,730 long put conflicted with existing Test C position 6,730 short put
+Oct 31, 2025
+Test B position 6,820 long put conflicted with existing Test A position 6,820 short put
+Nov 3, 2025
+Test B position 6,855 long put conflicted with existing Test C position 6,855 short put
+Nov 10, 2025
+Test B position 6,810 long put conflicted with existing Test C position 6,810 short put
+Nov 25, 2025
+Test B position 6,740 long put conflicted with existing Test C position 6,740 short put
+Feb 6, 2026
+Test B position 6,905 long put conflicted with existing Test C position 6,905 short put
+Feb 24, 2026
+Test B position 6,885 long put conflicted with existing Test C position 6,885 short put
+Apr 6, 2026
+Test C position 6,585 long put conflicted with existing Test A position 6,585 short put

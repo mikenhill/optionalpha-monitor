@@ -1,0 +1,313 @@
+﻿========================================================================================================
+  0. LETTER -> NAME RESOLUTION (letters are NOT stable across portfolios)
+========================================================================================================
+
+Lean 5 ù letter x resolved name:
+scanner  1:45 Sandwich  Afternoon Paycheck  Flat Fly  Gold Bull 1DTE  Gold Rush
+Test                                                                           
+A                    0                   0        68               0          0
+B                  113                   0         0               0          0
+C                    0                  88         0               0          0
+D                    0                   0         0               0         41
+E                    0                   0         0              50          0
+
+Lean 5 resolved mapping:
+   Lean 5 bot "A"  ->  Flat Fly                 (68 trades)
+   Lean 5 bot "B"  ->  1:45 Sandwich            (113 trades)
+   Lean 5 bot "C"  ->  Afternoon Paycheck       (88 trades)
+   Lean 5 bot "D"  ->  Gold Rush                (41 trades)
+   Lean 5 bot "E"  ->  Gold Bull 1DTE           (50 trades)
+
+Lean 7 ù letter x resolved name:
+scanner  0DTE Put Hedge  1:45 Sandwich  Afternoon Paycheck  Flat Fly  Gold Bull 1DTE  Gold Rush  Overnight GEX Scalper
+Test                                                                                                                  
+A                     0              0                   0        68               0          0                      0
+B                     0            113                   0         0               0          0                      0
+C                     0              0                  88         0               0          0                      0
+D                     0              0                   0         0               0          0                    136
+E                     0              0                   0         0               0         41                      0
+F                    46              0                   0         0               0          0                      0
+G                     0              0                   0         0              50          0                      0
+
+Lean 7 resolved mapping:
+   Lean 7 bot "A"  ->  Flat Fly                 (68 trades)
+   Lean 7 bot "B"  ->  1:45 Sandwich            (113 trades)
+   Lean 7 bot "C"  ->  Afternoon Paycheck       (88 trades)
+   Lean 7 bot "D"  ->  Overnight GEX Scalper    (136 trades)
+   Lean 7 bot "E"  ->  Gold Rush                (41 trades)
+   Lean 7 bot "F"  ->  0DTE Put Hedge           (46 trades)
+   Lean 7 bot "G"  ->  Gold Bull 1DTE           (50 trades)
+
+>> CONFIRMATION OF LETTER INSTABILITY:
+   Scanner                   Lean 7 letter  Lean 5 letter   Changed?
+   Flat Fly                              A              A   no
+   1:45 Sandwich                         B              B   no
+   Afternoon Paycheck                    C              C   no
+   Overnight GEX Scalper                 D       (absent)   n/a
+   Gold Rush                             E              D   YES
+   0DTE Put Hedge                        F       (absent)   n/a
+   Gold Bull 1DTE                        G              E   YES
+
+========================================================================================================
+  1. THE FILTERED TRADES ù what OptionAlpha removed and why
+========================================================================================================
+
+Lean 5: per-bot 383 -> combined 360  (23 dropped, 0 unexplained additions)
+  Per-bot P/L  $    62,556
+  Combined P/L $    63,001   delta $+445
+  Dropped: net P/L $-445  (9W/14L), avg $-19, risk $5,102
+  Dropped by scanner:
+    1:45 Sandwich             22 trades, net $    -710, avg $    -32, 8W/14L
+    Afternoon Paycheck         1 trades, net $     265, avg $    265, 1W/0L
+  Dropped trade detail:
+    2025-01-06 13:45 1:45 Sandwich          P/L $   -183 risk $   183 | same-day kept: Afternoon Paycheck @13:00
+    2025-01-31 13:45 1:45 Sandwich          P/L $   -105 risk $   105 | same-day kept: Flat Fly @10:00, Gold Bull 1DTE @12:20
+    2025-02-14 13:45 1:45 Sandwich          P/L $    241 risk $   222 | same-day kept: Afternoon Paycheck @13:00
+    2025-02-18 13:45 1:45 Sandwich          P/L $   -227 risk $   227 | same-day kept: Afternoon Paycheck @13:00
+    2025-05-13 13:45 1:45 Sandwich          P/L $   -180 risk $   180 | same-day kept: Afternoon Paycheck @13:00
+    2025-05-19 13:45 1:45 Sandwich          P/L $    325 risk $   175 | same-day kept: Flat Fly @10:00, Gold Rush @12:30, Afternoon Paycheck @13:00
+    2025-05-27 13:45 1:45 Sandwich          P/L $    151 risk $   195 | same-day kept: Afternoon Paycheck @13:00
+    2025-06-03 13:45 1:45 Sandwich          P/L $   -189 risk $   226 | same-day kept: Afternoon Paycheck @13:00
+    2025-06-09 13:45 1:45 Sandwich          P/L $   -187 risk $   187 | same-day kept: Afternoon Paycheck @13:00
+    2025-06-16 13:45 1:45 Sandwich          P/L $     99 risk $   212 | same-day kept: Gold Rush @12:30, Afternoon Paycheck @13:00
+    2025-06-30 13:45 1:45 Sandwich          P/L $   -155 risk $   155 | same-day kept: Flat Fly @10:00, Gold Rush @12:30
+    2025-07-18 13:45 1:45 Sandwich          P/L $    258 risk $   242 | same-day kept: Gold Bull 1DTE @12:20, Afternoon Paycheck @13:00
+    2025-08-08 13:45 1:45 Sandwich          P/L $    259 risk $   241 | same-day kept: Afternoon Paycheck @13:00
+    2025-08-11 13:45 1:45 Sandwich          P/L $   -230 risk $   230 | same-day kept: Gold Rush @12:30, Afternoon Paycheck @13:00
+    2025-09-30 13:45 1:45 Sandwich          P/L $   -150 risk $   150 | same-day kept: Gold Bull 1DTE @12:20, Afternoon Paycheck @13:00
+    2025-10-20 13:45 1:45 Sandwich          P/L $    265 risk $   235 | same-day kept: Gold Rush @12:30, Afternoon Paycheck @13:00
+    2025-10-31 13:45 1:45 Sandwich          P/L $   -110 risk $   110 | same-day kept: Flat Fly @10:00
+    2025-11-03 13:45 1:45 Sandwich          P/L $   -228 risk $   228 | same-day kept: Flat Fly @10:00, Gold Rush @12:30, Afternoon Paycheck @13:00
+    2025-11-10 13:45 1:45 Sandwich          P/L $   -208 risk $   208 | same-day kept: Afternoon Paycheck @13:00
+    2025-11-25 13:45 1:45 Sandwich          P/L $   -225 risk $   225 | same-day kept: Gold Bull 1DTE @12:20, Afternoon Paycheck @13:00
+    2026-02-06 13:45 1:45 Sandwich          P/L $   -203 risk $   203 | same-day kept: Afternoon Paycheck @13:00
+    2026-02-24 13:45 1:45 Sandwich          P/L $    272 risk $   228 | same-day kept: Afternoon Paycheck @13:00
+    2026-04-06 13:00 Afternoon Paycheck     P/L $    265 risk $   735 | same-day kept: Flat Fly @10:00, Gold Rush @12:30
+
+Lean 7: per-bot 565 -> combined 542  (23 dropped, 0 unexplained additions)
+  Per-bot P/L  $    69,592
+  Combined P/L $    70,037   delta $+445
+  Dropped: net P/L $-445  (9W/14L), avg $-19, risk $5,102
+  Dropped by scanner:
+    1:45 Sandwich             22 trades, net $    -710, avg $    -32, 8W/14L
+    Afternoon Paycheck         1 trades, net $     265, avg $    265, 1W/0L
+  Dropped trade detail:
+    2025-01-06 13:45 1:45 Sandwich          P/L $   -183 risk $   183 | same-day kept: Afternoon Paycheck @13:00
+    2025-01-31 13:45 1:45 Sandwich          P/L $   -105 risk $   105 | same-day kept: Flat Fly @10:00, Gold Bull 1DTE @12:20, Overnight GEX Scalper @13:30
+    2025-02-14 13:45 1:45 Sandwich          P/L $    241 risk $   222 | same-day kept: Afternoon Paycheck @13:00
+    2025-02-18 13:45 1:45 Sandwich          P/L $   -227 risk $   227 | same-day kept: Afternoon Paycheck @13:00
+    2025-05-13 13:45 1:45 Sandwich          P/L $   -180 risk $   180 | same-day kept: Afternoon Paycheck @13:00, Overnight GEX Scalper @13:30
+    2025-05-19 13:45 1:45 Sandwich          P/L $    325 risk $   175 | same-day kept: Flat Fly @10:00, Gold Rush @12:30, Afternoon Paycheck @13:00, Overnight GEX Scalper @13:30
+    2025-05-27 13:45 1:45 Sandwich          P/L $    151 risk $   195 | same-day kept: Afternoon Paycheck @13:00, Overnight GEX Scalper @13:30
+    2025-06-03 13:45 1:45 Sandwich          P/L $   -189 risk $   226 | same-day kept: Afternoon Paycheck @13:00
+    2025-06-09 13:45 1:45 Sandwich          P/L $   -187 risk $   187 | same-day kept: Afternoon Paycheck @13:00, Overnight GEX Scalper @13:30
+    2025-06-16 13:45 1:45 Sandwich          P/L $     99 risk $   212 | same-day kept: Gold Rush @12:30, Afternoon Paycheck @13:00
+    2025-06-30 13:45 1:45 Sandwich          P/L $   -155 risk $   155 | same-day kept: Flat Fly @10:00, Gold Rush @12:30
+    2025-07-18 13:45 1:45 Sandwich          P/L $    258 risk $   242 | same-day kept: Gold Bull 1DTE @12:20, Afternoon Paycheck @13:00
+    2025-08-08 13:45 1:45 Sandwich          P/L $    259 risk $   241 | same-day kept: Afternoon Paycheck @13:00
+    2025-08-11 13:45 1:45 Sandwich          P/L $   -230 risk $   230 | same-day kept: Gold Rush @12:30, Afternoon Paycheck @13:00, Overnight GEX Scalper @13:30
+    2025-09-30 13:45 1:45 Sandwich          P/L $   -150 risk $   150 | same-day kept: Gold Bull 1DTE @12:20, Afternoon Paycheck @13:00
+    2025-10-20 13:45 1:45 Sandwich          P/L $    265 risk $   235 | same-day kept: Gold Rush @12:30, Afternoon Paycheck @13:00
+    2025-10-31 13:45 1:45 Sandwich          P/L $   -110 risk $   110 | same-day kept: Flat Fly @10:00, Overnight GEX Scalper @13:30
+    2025-11-03 13:45 1:45 Sandwich          P/L $   -228 risk $   228 | same-day kept: Flat Fly @10:00, Gold Rush @12:30, Afternoon Paycheck @13:00, Overnight GEX Scalper @13:30
+    2025-11-10 13:45 1:45 Sandwich          P/L $   -208 risk $   208 | same-day kept: Afternoon Paycheck @13:00, Overnight GEX Scalper @13:30
+    2025-11-25 13:45 1:45 Sandwich          P/L $   -225 risk $   225 | same-day kept: Gold Bull 1DTE @12:20, Afternoon Paycheck @13:00
+    2026-02-06 13:45 1:45 Sandwich          P/L $   -203 risk $   203 | same-day kept: Afternoon Paycheck @13:00
+    2026-02-24 13:45 1:45 Sandwich          P/L $    272 risk $   228 | same-day kept: Afternoon Paycheck @13:00
+    2026-04-06 13:00 Afternoon Paycheck     P/L $    265 risk $   735 | same-day kept: Flat Fly @10:00, Gold Rush @12:30, Overnight GEX Scalper @13:30
+
+========================================================================================================
+  2. PER-SCANNER METRICS INSIDE THE FILTERED COMBINED BOOK
+========================================================================================================
+Scanner                 Port     Trades  Total P/L   Win%    PF    MaxDD    RoDD  AvgP/L  AvgRisk     RoR
+--------------------------------------------------------------------------------------------------------
+Gold Bull 1DTE          Lean 5       50     19,810   56.0  5.74   -1,192  1,662%     396      340  116.4%
+Gold Rush               Lean 5       41     12,268   46.3  3.23   -1,975    621%     299      239  125.2%
+Flat Fly                Lean 5       68     11,387   29.4  3.00     -780  1,460%     167      118  142.0%
+Afternoon Paycheck      Lean 5       88     10,980   84.1  2.50   -1,349    814%     125      750   16.6%
+1:45 Sandwich           Lean 5      113      8,556   57.5  2.08     -858    997%      76      191   39.6%
+--------------------------------------------------------------------------------------------------------
+Gold Bull 1DTE          Lean 7       50     19,810   56.0  5.74   -1,192  1,662%     396      340  116.4%
+Gold Rush               Lean 7       41     12,268   46.3  3.23   -1,975    621%     299      239  125.2%
+Flat Fly                Lean 7       68     11,387   29.4  3.00     -780  1,460%     167      118  142.0%
+Afternoon Paycheck      Lean 7       88     10,980   84.1  2.50   -1,349    814%     125      750   16.6%
+1:45 Sandwich           Lean 7      113      8,556   57.5  2.08     -858    997%      76      191   39.6%
+Overnight GEX Scalper   Lean 7      136      5,679   54.4  1.44   -2,203    258%      42      571    7.3%
+0DTE Put Hedge          Lean 7       46      1,357    4.3  1.20   -2,672     51%      30      151   19.6%
+--------------------------------------------------------------------------------------------------------
+
+========================================================================================================
+  3. DID REMOVING 2 SCANNERS CHANGE THE OTHER 5? (filtered view)
+========================================================================================================
+Scanner                    L7 n   L5 n    dn     L7 P/L     L5 P/L      dP/L
+--------------------------------------------------------------------------------------------------------
+Flat Fly                     68     68    +0     11,387     11,387        +0
+1:45 Sandwich               113    113    +0      8,556      8,556        +0
+Afternoon Paycheck           88     88    +0     10,980     10,980        +0
+Gold Rush                    41     41    +0     12,268     12,268        +0
+Gold Bull 1DTE               50     50    +0     19,810     19,810        +0
+--------------------------------------------------------------------------------------------------------
+TOTAL shared 5              360    360    +0     63,001     63,001        +0
+
+Trade-identity diff on the shared 5 (unlocked / lost):
+  NONE ù the shared 5 traded identically in both filtered books.
+
+========================================================================================================
+  4. PORTFOLIO HEAD-TO-HEAD (OA-filtered combined books)
+========================================================================================================
+Metric                             Lean 5         Lean 7     Delta (7-5)
+--------------------------------------------------------------------------------------------------------
+Trades                                360            542             182
+Total P/L                         $63,001        $70,037          $7,036
+Win rate                            57.2%          52.0%           -5.2%
+Win / Loss                      206W/154L      282W/260L                
+Profit factor                        3.06           2.40           -0.66
+Max drawdown                      $-1,900        $-2,773           $-873
+Return on DD                       3,316%         2,526%           -790%
+Avg P/L / trade                      $175           $129            $-46
+Std dev / trade                      $454           $487             $32
+Sharpe / trade                      0.385          0.266          -0.119
+Monthly Sharpe                       1.66           1.41           -0.24
+Annualised Sharpe                    5.73           4.89           -0.84
+Losing months                        1/20           1/20                
+Worst month                         $-951        $-1,303           $-352
+Best month                         $6,604        $11,038          $4,434
+Avg win                              $454           $426            $-29
+Avg loss                            $-198          $-192              $6
+Best trade                         $1,752         $6,059          $4,307
+Worst trade                         $-760          $-760              $0
+Top-1 % of net profit                2.8%           8.7%            5.9%
+Longest win streak                     14              8              -6
+Longest loss streak                    -8             -8               0
+Avg risk / trade                     $340           $382             $42
+Cumulative risk                  $122,402       $207,035         $84,633
+Return on risk                      51.5%          33.8%          -17.6%
+
+Profit per $1,000 cumulative risk:  Lean 5 $515   Lean 7 $338
+Marginal P/L $7,036 | marginal DD $873 | marginal risk $84,633
+Marginal return on marginal DD:   806%  (Lean 5 portfolio RoDD 3,316%)
+Return on marginal risk:          8.3%  (Lean 5 RoR 51.5%)
+
+========================================================================================================
+  5. MONTHLY P/L (filtered combined)
+========================================================================================================
+scanner  0DTE Put Hedge  1:45 Sandwich  Afternoon Paycheck  Flat Fly  Gold Bull 1DTE  Gold Rush  Overnight GEX Scalper  LEAN 7  LEAN 5
+month                                                                                                                                 
+2025-01          -272.0          931.0              -572.0    -376.0           106.0     2179.0                -1207.0     789    2268
+2025-02          -467.0          110.0               955.0    1194.0           328.0     -354.0                 -115.0    1651    2233
+2025-03          -189.0          -53.0               570.0     718.0          -216.0     2553.0                  358.0    3741    3572
+2025-04             0.0            0.0              2170.0     395.0             0.0      964.0                   40.0    3569    3529
+2025-05          -180.0          498.0               560.0     733.0             0.0      422.0                 2505.0    4538    2213
+2025-06          -448.0          464.0              1364.0      -3.0          -156.0     -643.0                  795.0    1373    1026
+2025-07          1127.0          674.0               290.0     175.0          1880.0     -423.0                  170.0    3893    2596
+2025-08          -305.0          355.0               -87.0       0.0             6.0     2513.0                  679.0    3161    2787
+2025-09          -605.0          372.0              1388.0     450.0          1946.0     2180.0                 -588.0    5143    6336
+2025-10          -477.0          224.0               671.0    1522.0          4698.0     -511.0                 -163.0    5964    6604
+2025-11          -179.0          280.0               657.0    1287.0          2810.0      704.0                 -151.0    5408    5738
+2025-12          -180.0          883.0               218.0    -185.0           740.0     2163.0                  279.0    3918    3819
+2026-01          -622.0          105.0               393.0     613.0          2922.0      923.0                -1485.0    2849    4956
+2026-02          5942.0          446.0               167.0    2862.0          1418.0     -556.0                  759.0   11038    4337
+2026-03             0.0            0.0               105.0     505.0          2626.0      910.0                 -210.0    3936    4146
+2026-04          -668.0          915.0              1150.0     235.0           808.0     -618.0                 1787.0    3609    2490
+2026-05          -650.0          132.0                 0.0    -140.0          -398.0     -545.0                  298.0   -1303    -951
+2026-06          -153.0         1076.0              -240.0     -21.0           492.0     -812.0                  996.0    1338     495
+2026-07          -317.0          380.0               189.0    1423.0          -200.0     1219.0                  809.0    3503    3011
+2026-08             0.0          764.0              1032.0       0.0             0.0        0.0                  123.0    1919    1796
+
+========================================================================================================
+  6. DRAWDOWN ATTRIBUTION (filtered combined)
+========================================================================================================
+
+Lean 5: max DD $-1,900  (2026-04-29 -> 2026-06-02, 23 trades, 34 days)
+    Gold Rush                $     -816  (3 trades)
+    Gold Bull 1DTE           $     -728  (3 trades)
+    1:45 Sandwich            $     -216  (15 trades)
+    Flat Fly                 $      335  (2 trades)
+    Recovered: 2026-07-13
+
+Lean 7: max DD $-2,773  (2026-04-29 -> 2026-05-28, 40 trades, 29 days)
+    0DTE Put Hedge           $     -835  (5 trades)
+    Gold Rush                $     -545  (2 trades)
+    Overnight GEX Scalper    $     -482  (16 trades)
+    Gold Bull 1DTE           $     -398  (2 trades)
+    1:45 Sandwich            $     -373  (13 trades)
+    Flat Fly                 $      335  (2 trades)
+    Recovered: 2026-07-13
+
+========================================================================================================
+  7. VARIANTS built from the Lean 7 filtered book
+========================================================================================================
+            Portfolio  Trades Total P/L  Win%   PF   MaxDD   RoDD AvgP/L AnnSharpe LosMon WorstMon RiskDeployed   RoR Top1%
+Core 5 (from L7 book)     360   $63,001 57.2% 3.06 $-1,900 3,316%   $175      5.73   1/20    $-951     $122,402 51.5%  2.8%
+  Core5 + GEX Scalper     496   $68,680 56.5% 2.59 $-2,122 3,237%   $138      6.78   1/20    $-653     $200,107 34.3%  2.6%
+    Core5 + Put Hedge     406   $64,358 51.2% 2.73 $-2,735 2,353%   $159      4.42   1/20  $-1,601     $129,330 49.8%  9.4%
+         Lean 7 (all)     542   $70,037 52.0% 2.40 $-2,773 2,526%   $129      4.89   1/20  $-1,303     $207,035 33.8%  8.7%
+
+Actual Lean 5 book vs Core-5-carved-from-Lean-7 book:
+  Actual Lean 5 : 360 trades, $63,001, DD $-1,900, RoDD 3,316%, AnnSharpe 5.73
+  Carved from L7: 360 trades, $63,001, DD $-1,900, RoDD 3,316%, AnnSharpe 5.73
+  -> difference of +0 trades and $+0 is the true effect of removing the 2 scanners
+
+========================================================================================================
+  8. DROP-ONE TEST on the Lean 7 filtered book
+========================================================================================================
+Baseline Lean 7: $70,037 | DD $-2,773 | RoDD 2,526% | PF 2.40 | AnnSharpe 4.89 | RoR 33.8%
+
+              Removed  Trades Total P/L     dP/L   MaxDD   dDD   RoDD  dRoDD   PF AnnSharpe dSharpe   RoR
+       0DTE Put Hedge     496   $68,680  $-1,357 $-2,122 $-651 3,237% +711pp 2.59      6.78   +1.89 34.3%
+        1:45 Sandwich     429   $61,481  $-8,556 $-2,518 $-255 2,442%  -84pp 2.46      4.19   -0.70 33.2%
+Overnight GEX Scalper     406   $64,358  $-5,679 $-2,735  $-38 2,353% -173pp 2.73      4.42   -0.47 49.8%
+            Gold Rush     501   $57,769 $-12,268 $-2,546 $-227 2,269% -257pp 2.30      3.65   -1.24 29.3%
+   Afternoon Paycheck     454   $59,057 $-10,980 $-2,773    $0 2,130% -396pp 2.38      4.09   -0.79 41.9%
+       Gold Bull 1DTE     492   $50,227 $-19,810 $-2,619 $-154 1,918% -608pp 2.10      3.97   -0.92 26.4%
+             Flat Fly     474   $58,650 $-11,387 $-3,117  $344 1,882% -644pp 2.32      5.26   +0.38 29.5%
+
+========================================================================================================
+  9. DAILY P/L CORRELATION (filtered Lean 7 book)
+========================================================================================================
+scanner                0DTE Put Hedge  1:45 Sandwich  Afternoon Paycheck  Flat Fly  Gold Bull 1DTE  Gold Rush  Overnight GEX Scalper
+scanner                                                                                                                             
+0DTE Put Hedge                  1.000         -0.024              -0.002    -0.011           0.058     -0.002                  0.037
+1:45 Sandwich                  -0.024          1.000               0.105    -0.030           0.016     -0.090                 -0.024
+Afternoon Paycheck             -0.002          0.105               1.000    -0.015          -0.008     -0.006                  0.001
+Flat Fly                       -0.011         -0.030              -0.015     1.000          -0.041      0.004                  0.097
+Gold Bull 1DTE                  0.058          0.016              -0.008    -0.041           1.000     -0.032                 -0.081
+Gold Rush                      -0.002         -0.090              -0.006     0.004          -0.032      1.000                  0.030
+Overnight GEX Scalper           0.037         -0.024               0.001     0.097          -0.081      0.030                  1.000
+
+Avg pairwise corr (all 7): -0.001
+Avg pairwise corr (core 5): -0.010
+
+========================================================================================================
+ 10. CONCURRENCY & CAPITAL
+========================================================================================================
+                                 Lean 5         Lean 7
+Trading days                        261            327
+Max positions/day                     4              5
+Avg positions/day                  1.38           1.66
+Peak day risk                    $1,521         $2,037
+Avg day risk                       $469           $633
+Worst day P/L                   $-1,205          $-962
+Best day P/L                     $1,752         $6,179
+Losing days                     104/261        139/327
+
+========================================================================================================
+ 11. RECENCY ù last 3 months vs prior
+========================================================================================================
+Recent: 2026-06 .. 2026-08
+
+Series                      RecP/L    n   RecAvg   PriorP/L    n   PriAvg   Change
+--------------------------------------------------------------------------------------------------------
+LEAN 5 (total)               5,302   54       98     57,699  306      189     -48%
+LEAN 7 (total)               6,760   83       81     63,277  459      138     -41%
+--------------------------------------------------------------------------------------------------------
+Gold Bull 1DTE                 292    4       73     19,518   46      424     -83%
+Gold Rush                      407    4      102     11,861   37      321     -68%
+Flat Fly                     1,402   11      127      9,985   57      175     -27%
+Afternoon Paycheck             981   12       82      9,999   76      132     -38%
+1:45 Sandwich                2,220   23       97      6,336   90       70     +37%
+Overnight GEX Scalper        1,928   26       74      3,751  110       34    +117%
+0DTE Put Hedge                -470    3     -157      1,827   43       42    -469%
+
+
+Exports -> G:\My Drive\Colab Notebooks\optionalpha-monitor\analysis

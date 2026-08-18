@@ -1,0 +1,25 @@
+Family,MinN,Portfolio,Raw,Filtered,Delta,Cut
+HMM regime,5,Lean 5,42777.0,37807.0,-4970.0,11
+HMM regime,5,Lean 6,45231.0,41256.0,-3975.0,27
+HMM regime,5,Lean 7,47322.0,39698.0,-7624.0,43
+HMM regime,8,Lean 5,42777.0,41890.0,-887.0,6
+HMM regime,8,Lean 6,45231.0,45339.0,108.0,22
+HMM regime,8,Lean 7,47322.0,43653.0,-3669.0,37
+Net GEX sign,5,Lean 5,42777.0,42503.0,-274.0,1
+Net GEX sign,5,Lean 6,45231.0,44198.0,-1033.0,9
+Net GEX sign,5,Lean 7,47322.0,42435.0,-4887.0,25
+Net GEX sign,8,Lean 5,42777.0,42777.0,0.0,0
+Net GEX sign,8,Lean 6,45231.0,44472.0,-759.0,8
+Net GEX sign,8,Lean 7,47322.0,42431.0,-4891.0,22
+Net GEX pct bucket,5,Lean 5,42777.0,39670.0,-3107.0,7
+Net GEX pct bucket,5,Lean 6,45231.0,43336.0,-1895.0,28
+Net GEX pct bucket,5,Lean 7,47322.0,41793.0,-5529.0,44
+Net GEX pct bucket,8,Lean 5,42777.0,42558.0,-219.0,3
+Net GEX pct bucket,8,Lean 6,45231.0,46224.0,993.0,24
+Net GEX pct bucket,8,Lean 7,47322.0,44008.0,-3314.0,36
+VIX bucket,5,Lean 5,42777.0,40300.0,-2477.0,9
+VIX bucket,5,Lean 6,45231.0,41600.0,-3631.0,27
+VIX bucket,5,Lean 7,47322.0,39208.0,-8114.0,38
+VIX bucket,8,Lean 5,42777.0,40685.0,-2092.0,3
+VIX bucket,8,Lean 6,45231.0,41985.0,-3246.0,21
+VIX bucket,8,Lean 7,47322.0,39113.0,-8209.0,29

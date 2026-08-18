@@ -1,0 +1,14 @@
+Opened,Legs,Quantity,Risk,P/L
+"Apr 5, 2023 10:00am","long put 4,090 / short put 4,100 / short call 4,100 / long call 4,110",2,360,-284
+"Apr 17, 2023 10:00am","long put 4,130 / short put 4,140 / short call 4,140 / long call 4,150",2,390,-390
+"Apr 21, 2023 10:00am","long put 4,120 / short put 4,130 / short call 4,130 / long call 4,140",2,354,942
+"May 1, 2023 10:00am","long put 4,160 / short put 4,170 / short call 4,170 / long call 4,180",2,390,1184
+"May 8, 2023 10:00am","long put 4,125 / short put 4,135 / short call 4,135 / long call 4,145",2,410,966
+"May 15, 2023 10:00am","long put 4,115 / short put 4,125 / short call 4,125 / long call 4,135",2,380,-380
+"May 17, 2023 10:00am","long put 4,100 / short put 4,110 / short call 4,110 / long call 4,120",2,370,-370
+"Aug 14, 2023 10:00am","long put 4,455 / short put 4,465 / short call 4,465 / long call 4,475",2,350,-350
+"Nov 6, 2023 10:00am","long put 4,350 / short put 4,360 / short call 4,360 / long call 4,370",2,330,474
+"Feb 21, 2024 10:00am","long put 4,965 / short put 4,975 / short call 4,975 / long call 4,985",2,310,330
+"Jun 7, 2024 10:00am","long put 5,345 / short put 5,355 / short call 5,355 / long call 5,365",2,320,78
+"Sep 30, 2024 10:00am","long put 5,730 / short put 5,740 / short call 5,740 / long call 5,750",2,340,-340
+"Apr 27, 2026 10:00am","long put 7,155 / short put 7,165 / short call 7,165 / long call 7,175",2,320,-102

@@ -1,0 +1,92 @@
+﻿========================================================================================================
+  A. SINGLE SPLIT ù fit on H1, apply frozen rules to H2
+========================================================================================================
+H1 2025-01..2025-10   H2 2025-11..2026-08
+
+Family                 MinNPortfolio Rules    H2 raw   H2 filt     Delta  Cut  Verdict
+--------------------------------------------------------------------------------------------------------
+HMM regime                5Lean 5        0    29,837    29,837        +0    0  neutral
+HMM regime                5Lean 6        0    33,042    33,042        +0    0  neutral
+HMM regime                5Lean 7        2    36,215    32,609    -3,606   16  HURT
+HMM regime                8Lean 5        0    29,837    29,837        +0    0  neutral
+HMM regime                8Lean 6        0    33,042    33,042        +0    0  neutral
+HMM regime                8Lean 7        2    36,215    32,609    -3,606   16  HURT
+HMM regime               12Lean 5        0    29,837    29,837        +0    0  neutral
+HMM regime               12Lean 6        0    33,042    33,042        +0    0  neutral
+HMM regime               12Lean 7        1    36,215    37,949    +1,734   11  HELPED
+Net GEX sign              5Lean 5        0    29,837    29,837        +0    0  neutral
+Net GEX sign              5Lean 6        0    33,042    33,042        +0    0  neutral
+Net GEX sign              5Lean 7        2    36,215    33,042    -3,173   19  HURT
+Net GEX sign              8Lean 5        0    29,837    29,837        +0    0  neutral
+Net GEX sign              8Lean 6        0    33,042    33,042        +0    0  neutral
+Net GEX sign              8Lean 7        1    36,215    32,764    -3,451   17  HURT
+Net GEX sign             12Lean 5        0    29,837    29,837        +0    0  neutral
+Net GEX sign             12Lean 6        0    33,042    33,042        +0    0  neutral
+Net GEX sign             12Lean 7        1    36,215    32,764    -3,451   17  HURT
+Net GEX pct bucket        5Lean 5        1    29,837    29,746       -91    9  HURT
+Net GEX pct bucket        5Lean 6        2    33,042    33,987      +945   27  HELPED
+Net GEX pct bucket        5Lean 7        4    36,215    32,262    -3,953   35  HURT
+Net GEX pct bucket        8Lean 5        0    29,837    29,837        +0    0  neutral
+Net GEX pct bucket        8Lean 6        1    33,042    34,078    +1,036   18  HELPED
+Net GEX pct bucket        8Lean 7        1    36,215    37,251    +1,036   18  HELPED
+Net GEX pct bucket       12Lean 5        0    29,837    29,837        +0    0  neutral
+Net GEX pct bucket       12Lean 6        0    33,042    33,042        +0    0  neutral
+Net GEX pct bucket       12Lean 7        0    36,215    36,215        +0    0  neutral
+VIX bucket                5Lean 5        1    29,837    29,592      -245    7  HURT
+VIX bucket                5Lean 6        1    33,042    32,797      -245    7  HURT
+VIX bucket                5Lean 7        3    36,215    32,797    -3,418   26  HURT
+VIX bucket                8Lean 5        0    29,837    29,837        +0    0  neutral
+VIX bucket                8Lean 6        0    33,042    33,042        +0    0  neutral
+VIX bucket                8Lean 7        1    36,215    32,562    -3,653   16  HURT
+VIX bucket               12Lean 5        0    29,837    29,837        +0    0  neutral
+VIX bucket               12Lean 6        0    33,042    33,042        +0    0  neutral
+VIX bucket               12Lean 7        1    36,215    32,562    -3,653   16  HURT
+
+Summary: 4 helped, 20 neutral, 12 hurt (of 36 tests)
+Mean delta: $-772   Total delta: $-27,794
+
+========================================================================================================
+  B. EXPANDING-WINDOW WALK-FORWARD (refit each month, trade next month)
+========================================================================================================
+Warm-up 8 months, then for each subsequent month: fit on all prior months, apply to that month.
+
+Family                 MinNPortfolio    Raw P/L   Filtered     Delta   Cut  Verdict
+--------------------------------------------------------------------------------------------------------
+HMM regime                5Lean 5        42,777     37,807    -4,970    11  HURT
+HMM regime                5Lean 6        45,231     41,256    -3,975    27  HURT
+HMM regime                5Lean 7        47,322     39,698    -7,624    43  HURT
+HMM regime                8Lean 5        42,777     41,890      -887     6  HURT
+HMM regime                8Lean 6        45,231     45,339      +108    22  HELPED
+HMM regime                8Lean 7        47,322     43,653    -3,669    37  HURT
+Net GEX sign              5Lean 5        42,777     42,503      -274     1  HURT
+Net GEX sign              5Lean 6        45,231     44,198    -1,033     9  HURT
+Net GEX sign              5Lean 7        47,322     42,435    -4,887    25  HURT
+Net GEX sign              8Lean 5        42,777     42,777        +0     0  neutral
+Net GEX sign              8Lean 6        45,231     44,472      -759     8  HURT
+Net GEX sign              8Lean 7        47,322     42,431    -4,891    22  HURT
+Net GEX pct bucket        5Lean 5        42,777     39,670    -3,107     7  HURT
+Net GEX pct bucket        5Lean 6        45,231     43,336    -1,895    28  HURT
+Net GEX pct bucket        5Lean 7        47,322     41,793    -5,529    44  HURT
+Net GEX pct bucket        8Lean 5        42,777     42,558      -219     3  HURT
+Net GEX pct bucket        8Lean 6        45,231     46,224      +993    24  HELPED
+Net GEX pct bucket        8Lean 7        47,322     44,008    -3,314    36  HURT
+VIX bucket                5Lean 5        42,777     40,300    -2,477     9  HURT
+VIX bucket                5Lean 6        45,231     41,600    -3,631    27  HURT
+VIX bucket                5Lean 7        47,322     39,208    -8,114    38  HURT
+VIX bucket                8Lean 5        42,777     40,685    -2,092     3  HURT
+VIX bucket                8Lean 6        45,231     41,985    -3,246    21  HURT
+VIX bucket                8Lean 7        47,322     39,113    -8,209    29  HURT
+
+Summary: 2 helped, 1 neutral, 21 hurt (of 24 tests)
+Mean delta: $-3,071
+Best:  Net GEX pct bucket minN=8 Lean 6 +993
+Worst: VIX bucket minN=8 Lean 7 -8,209
+
+========================================================================================================
+  C. VERDICT BY PORTFOLIO (walk-forward, across all families/thresholds)
+========================================================================================================
+Lean 5: 0/8 configs helped | mean delta $-1,753 | best $0 | worst $-4,970
+Lean 6: 2/8 configs helped | mean delta $-1,680 | best $993 | worst $-3,975
+Lean 7: 0/8 configs helped | mean delta $-5,780 | best $-3,314 | worst $-8,209
+
+Exports -> G:\My Drive\Colab Notebooks\optionalpha-monitor\analysis

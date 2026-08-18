@@ -385,6 +385,8 @@
           ['Expiration', 'series.text'],
           ['Long Put', 'longPut.text'],
           ['Short Put', 'shortPut.text'],
+          ['Long Call', 'longCall.text'],
+          ['Short Call', 'shortCall.text'],
           ['Exit Options', 'exits.text'],
           ['Tags', 'tags']
         ];
@@ -566,6 +568,8 @@
       if (get(input, 'series.text')) rows.push(['Expiration', escapeHtml(get(input, 'series.text'))]);
       if (get(input, 'longPut.text')) rows.push(['Long Put', escapeHtml(get(input, 'longPut.text'))]);
       if (get(input, 'shortPut.text')) rows.push(['Short Put', escapeHtml(get(input, 'shortPut.text'))]);
+      if (get(input, 'longCall.text')) rows.push(['Long Call', escapeHtml(get(input, 'longCall.text'))]);
+      if (get(input, 'shortCall.text')) rows.push(['Short Call', escapeHtml(get(input, 'shortCall.text'))]);
       if (get(input, 'exits.text')) rows.push(['Exit Options', escapeHtml(get(input, 'exits.text'))]);
       if (input.tags) rows.push(['Tags', escapeHtml(input.tags)]);
 

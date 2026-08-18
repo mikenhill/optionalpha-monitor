@@ -1,5 +1,129 @@
 # Session Notes
 
+## 2026-08-17 — Lean 6 Portfolio Analysis & Monitoring Tool
+
+### Active Work
+
+Reconcile the Lean 6 six-scanner backtest (Flat Fly $450, Put Hedge $400, Gold Rush removed) against prior projections, statistically validate the scanner set, analyse the sizing frontier with bootstrap drawdown risk, determine the final live configuration and capital requirement, and build a weekly/monthly monitoring tool for live trade tracking.
+
+### Configuration Decided
+
+- **Scanners (6):** Flat Fly, 1:45 Sandwich, Afternoon Paycheck, Gamma Scalper, 0DTE Put Hedge, Gold Bull 1DTE
+- **Gold Rush: dropped** (not separable from Gamma Scalper swap on paired bootstrap; justified on capital saved and per-contract decay, not statistics)
+- **Flat Fly allocation: $150** (reverted from $450 — see joint sizing below)
+- **Put Hedge allocation: $200** (reverted from $400)
+- **Capital: $30,000** ($20,469 in TradeStation + $9,500 reserve)
+- **Stop: $10,000 drawdown (33.3% of $30k)**
+- **Growth plan:** increase Flat Fly and Put Hedge allocations as account grows, in steps, re-checking admitted-trade quality each time
+
+### Joint Sizing Analysis ($150/$200 on $30k)
+
+10,000 month-block bootstrap resamples. All figures net of fees.
+
+| Config | Net P/L | $/mo | Point DD | 95th-pct DD | 99th-pct DD | P(>14%) | P(>stop) |
+|---|---|---|---|---|---|---|---|
+| $450/$400 on $25k | $248,906 | $5,657 | -$3,665 (14.7%) | $7,227 (28.9%) | $8,902 (35.6%) | 89.1% | — |
+| **$150/$200 on $30k** | **$147,169** | **$3,345** | **-$2,577 (10.3%)** | **$3,543 (11.8%)** | **$4,270 (14.2%)** | **1.2%** | **0.00%** |
+| $300/$300 on $30k | $196,204 | $4,459 | -$2,970 (11.9%) | $5,074 (16.9%) | $6,317 (21.1%) | 17.5% | 0.0% |
+
+Key result: **$10,000 stop is never touched in 10,000 resamples.** 99th percentile drawdown is $4,270. The stop has more than double the headroom it needs.
+
+Trade-off: giving up $101,737 of P/L ($5,657→$3,345/mo) to move from 89% breach probability to 1.2%.
+
+### Monitoring Tool Built (`pf_monitor.py`)
+
+Separate from GEX tool. No Flask, no database, no shared dependencies beyond `pf_core.py`.
+
+**Inputs per period:**
+- `--live`: OA live position log CSV (scanner names auto-mapped: "Flat Fly scanner" → "Flat Fly", etc.)
+- `--backtest`: Updated OA backtest (2023→T-3). Optional, defaults to current file.
+- `--balance`: TradeStation closing balance
+- `--fees`: TradeStation fees/charges for the period
+- `--capital-in/out`: If funds added/withdrawn (only when it happens)
+
+**Output:** Markdown report with 6 sections:
+1. Status — flags on pre-committed thresholds only
+2. Performance Summary — net P/L, win rate, PF, equity, drawdown, stop headroom
+3. Per-Scanner Health — live vs backtest on per-trade basis (not totals)
+4. Monthly: Live vs Backtest — only months with live trades
+5. Equity Curve — last 10 trades with running drawdown
+6. Learnings + Recommendations — data-driven, actions only on pre-committed thresholds
+
+**Pre-committed thresholds (in `DEFAULT_CONFIG`):**
+- Stop: $10,000 drawdown → cease trading
+- Warning: 14% drawdown → monitor closely
+- Per-scanner win rate floors and PF floors (from backtest minus margin)
+- Min 10 trades before assessing any scanner
+
+**Live scanner name mapping:**
+- "Flat Fly scanner" → Flat Fly
+- "1:45pm Sandwich scanner" → 1:45 Sandwich
+- "Afternoon Paycheck scanner" → Aft Paycheck
+- "Gamma Scalper scanner" → Gamma Scalper
+- "0DTE Put Hedge scanner" → Put Hedge
+- "Gold Bull 1DTE scanner" → Gold Bull
+
+### Analysis Modules Built
+
+| File | Purpose |
+|---|---|
+| `pf_core.py` | Shared core: loading, fingerprint-based scanner ID, fee modelling, metrics engine |
+| `pf_reconcile.py` | Stage 1: reconcile backtest vs projections, parse fees, collisions, admitted trades |
+| `pf_significance.py` | Stage 2: bootstrap CIs, paired bootstrap for subset comparison, split-half stability |
+| `pf_sizing.py` | Stage 3: sizing frontier with allocation-based trade admission, bootstrap drawdown risk |
+| `pf_joint_sizing.py` | One-off: joint Flat Fly $150 + Put Hedge $200 on $30k with comparison configs |
+| `pf_monitor.py` | Weekly/monthly live monitoring tool |
+
+### Key Findings (from Stage 1 & 2)
+
+1. **Six-scanner set is robustly the best** — not one of 41 rival subsets beats it on P/L in >5% of 10,000 resamples. Ranks 1st of 42 in both halves independently.
+2. **14% drawdown ceiling was never achievable on $25k at any allocation** — even $150 breaches in 52% of resamples. Point estimates flattered the risk.
+3. **RoDD is not a valid ranking metric out of sample** (Spearman −0.378, inverted). The conclusion survives because "more scanners earn more" is robust independent of RoDD.
+4. **Gold Rush swap not statistically justified** — Gamma Scalper wins in only 38.2% of resamples. Either choice defensible.
+5. **Gamma Scalper is the weakest link** — lowest return on risk (11.4%), highest fee drag (9.3%), 13 wide-spread fills. Retained on P/L grounds only; first out if anything is cut.
+6. **Admitted-trade quality degrades with allocation** — trades admitted above $150/contract return 38% vs 101% for the original cohort. Future allocation increases must be tested, not assumed linear.
+7. **Returns are decaying** — recent 20 months earn 61% per month of the earlier 24 months. Forward expectations should anchor on recent figures.
+8. **Gold Bull exit failure confirmed unfixable** — 30 positions could not be closed for lack of valid mid price. Widening exit buffer would not help.
+9. **Fees: $5,592 over 44 months** — never previously modelled. Gamma Scalper worst at 9.3% of P/L.
+
+### Files in `bots/Lean 6 - AI Final/`
+
+All analysis outputs and OA exports consolidated into a single folder.
+
+| File | Contents |
+|---|---|
+| `reconciliation.md` | Stage 1 report: validation, admitted trades, fees, collisions, Gold Bull exit |
+| `stage2_findings.md` | Stage 2 report: significance, sizing frontier, decay, Gamma Scalper weakness |
+| `stage1_output.txt`, `phase2_output.txt`, `phase3_output.txt` | Raw console output |
+| `significance_subsets.csv` | All 42 subsets with paired-bootstrap win rates |
+| `significance_splithalf.csv` | Early vs late rankings |
+| `significance_bootstrap_chosen.csv` | 10,000 resamples of chosen portfolio |
+| `sizing_flatfly_frontier.csv`, `sizing_puthedge_frontier.csv` | Allocation frontiers with breach probabilities |
+| `lean6_per_scanner.csv` | Per-scanner metrics including drawdown duration |
+| `flatfly_newly_admitted_trades.csv` | 13 trades admitted by resize to $450 |
+| `collisions.csv` | All 61 parsed leg conflicts |
+| `monitor-test-report.md` | Test output from pf_monitor.py (sample data) |
+| `positions - backtest-2023-lean6.csv` | OA backtest export (2023–present) |
+| `Summary-scrape-lean6.csv`, `Summary-scrape2-lean6.csv` | OA summary scrape exports |
+| `filtered-backtest-lean6.csv` | OA filtered/collision log |
+| `*_scanner_v1.csv` | Per-scanner config exports (6 scanners + Gold Rush) |
+| `OA - Diary.gdoc` | OA diary |
+
+### Pending Items
+
+1. **Go live with Lean 6** — 6 scanners, Flat Fly $150, Put Hedge $200, $30k account
+2. **Run `pf_monitor.py` monthly** for first 3 months, then consider weekly
+3. **Remaining analysis phases (4–8)** — robustness suite, bot health, operational, metrics audit, pre-registration — lower priority now that live trading is starting
+4. **Update backtest file** — when OA backtest is refreshed (T-3 days), pass as `--backtest` to monitor
+
+### Next Session
+
+- Evaluate first live monitoring report after 1+ months of live trading
+- If account grows, test allocation increase in `pf_joint_sizing.py` before raising
+- Remaining phases 4–8 if needed
+
+---
+
 ## 2026-08-13
 
 ### Active Work
